@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_appraisal_document">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.basic_layout">
+                    <t t-set="criteria" t-value="[
+                        ('Planning &amp; Execution', 'Maintains a clear work plan or action plan and follows through on priorities.', 'planning'),
+                        ('Reporting &amp; Documentation', 'Provides accurate, complete, and timely reports and maintains required records.', 'reporting'),
+                        ('Timely Delivery', 'Completes agreed work and deliverables within established deadlines.', 'delivery'),
+                        ('Problem-Solving Skill', 'Identifies issues, analyzes root causes, and proposes practical solutions.', 'problem_solving'),
+                        ('Job Knowledge', 'Demonstrates the technical and functional knowledge required for the role.', 'knowledge'),
+                        ('Quality of Work', 'Produces accurate, thorough, professional work with attention to detail.', 'quality'),
+                        ('Attendance &amp; Punctuality', 'Is reliable, available as required, and respects agreed working schedules.', 'attendance'),
+                        ('Initiative &amp; Ownership', 'Acts proactively, takes responsibility, and follows tasks through to completion.', 'initiative'),
+                        ('Communication, Teamwork &amp; Collaboration', 'Communicates clearly, professionally, and promptly with relevant stakeholders and colleagues to support team goals.', 'communication'),
+                        ('Dependability &amp; Accountability', 'Meets commitments consistently and takes accountability for results.', 'dependability')
+                    ]"/>
+                    <t t-set="self_answers" t-value="[
+                        ('1. Results &amp; Contribution — goals and deliverables', 'self_result_goals'),
+                        ('2. Proud accomplishment and impact', 'self_proud_accomplishment'),
+                        ('3. Unmet commitments, contributing factors, and lessons', 'self_unmet_goals'),
+                        ('4. Strengths and examples', 'self_strengths'),
+                        ('5. Development areas and actions', 'self_development_areas'),
+                        ('6. Training, tools, resources, or management support needed', 'self_support_needed'),
+                        ('7. Teamwork, stakeholders, and collaboration', 'self_teamwork'),
+                        ('8. Role effectiveness and processes to change', 'self_role_effectiveness'),
+                        ('9. Organizational culture and recommendations', 'self_culture'),
+                        ('10. Additional comments or recommendations', 'self_additional_comments')
+                    ]"/>
+                    <style>
+                        .orbit-review { font-family: Arial, sans-serif; color: #172433; font-size: 10pt; line-height: 1.35; }
+                        .orbit-brand { width: 100%; border-bottom: 3px solid #1677a8; margin-bottom: 14px; }
+                        .orbit-brand td { border: 0; padding: 0 0 8px; }
+                        .orbit-review h1 { text-align: center; color: #193b5b; font-size: 20pt; margin: 14px 0 2px; }
+                        .orbit-subtitle { text-align: center; color: #506273; margin: 0 0 15px; }
+                        .orbit-confidential { text-align: right; color: #193b5b; font-weight: bold; letter-spacing: 2px; }
+                        .orbit-review h2 { color: #193b5b; font-size: 13pt; border-bottom: 1px solid #cbd5df; padding-bottom: 4px; margin: 16px 0 7px; }
+                        .orbit-review table.form-table { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 7px 0 12px; }
+                        .orbit-review .form-table th, .orbit-review .form-table td { border: 1px solid #cbd5df; padding: 5px 6px; vertical-align: top; }
+                        .orbit-review .info th { width: 18%; background: #eaf4fa; color: #193b5b; }
+                        .orbit-review .info td { width: 32%; }
+                        .orbit-review .scale { text-align: center; }
+                        .orbit-review .scale th { background: #193b5b; color: white; text-align: center; }
+                        .orbit-review .assessment th { background: #193b5b; color: white; }
+                        .orbit-review .assessment td:first-child { font-weight: bold; color: #193b5b; }
+                        .orbit-review .overall td { background: #eaf4fa; font-weight: bold; }
+                        .orbit-answer { white-space: pre-wrap; min-height: 28px; }
+                        .orbit-signatures { margin-top: 18px; }
+                        .orbit-signatures td { border: 0 !important; padding: 15px 12px 4px !important; border-top: 1px solid #536575 !important; }
+                        .orbit-manager-page { page-break-before: always; }
+                    </style>
+
+                    <div class="page orbit-review">
+                        <table class="orbit-brand"><tr>
+                            <td style="width:72%;">
+                                <img t-if="o.company_id.logo" t-att-src="image_data_uri(o.company_id.logo)" alt="Company Logo" style="width:220px; max-height:80px; object-fit:contain;"/>
+                                <img t-else="" src="https://orbit-health-staging-43298455.dev.odoo.com/web/image/4176-8e71c97b/Logo-Orbit%20JPEG.jpg?access_token=ab051155-39b1-4fa2-8730-a22f188d4381" alt="Orbit Health Solutions" style="width:220px; max-height:80px;"/>
+                            </td>
+                            <td class="orbit-confidential">CONFIDENTIAL</td>
+                        </tr></table>
+                        <h1>EMPLOYEE SELF-EVALUATION</h1>
+                        <p class="orbit-subtitle">Performance Review &amp; Development Form</p>
+                        <h2>A. Employee Information</h2>
+                        <table class="form-table info"><tbody>
+                            <tr><th>Employee Name</th><td><t t-out="o.employee_id.name"/></td><th>Evaluation Period</th><td><t t-if="o.review_period_start" t-out="o.review_period_start" t-options="{'widget':'date'}"/> – <t t-if="o.review_period_end" t-out="o.review_period_end" t-options="{'widget':'date'}"/></td></tr>
+                            <tr><th>Job Title</th><td><t t-out="o.job_id.name or ''"/></td><th>Date</th><td><t t-out="o.review_date" t-options="{'widget':'date'}"/></td></tr>
+                            <tr><th>Department</th><td><t t-out="o.department_id.name or ''"/></td><th>Manager / Reviewer</th><td><t t-out="o.manager_name_display or ''"/></td></tr>
+                        </tbody></table>
+                        <p><strong>Purpose:</strong> Reflect on performance, achievements, challenges, and development priorities during the review period. Support ratings with specific examples or measurable results where possible.</p>
+                        <h2>B. Rating Scale</h2>
+                        <table class="form-table scale"><thead><tr><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead><tbody><tr><td>Poor</td><td>Fair</td><td>Satisfactory</td><td>Good / Meets Expectations</td><td>Excellent</td></tr></tbody></table>
+                        <p><em>Ratings of 1, 2, or 5 should be supported with a brief explanation or evidence.</em></p>
+                        <h2>C. Performance Assessment</h2>
+                        <table class="form-table assessment"><thead><tr><th style="width:21%">Performance Area</th><th style="width:34%">Performance Standard</th><th style="width:10%; text-align:center">Rating 1–5</th><th style="width:35%">Evidence / Comments</th></tr></thead>
+                            <tbody>
+                                <t t-foreach="criteria" t-as="criterion"><tr>
+                                    <td><t t-out="criterion[0]"/></td><td><t t-out="criterion[1]"/></td>
+                                    <td style="text-align:center"><t t-out="o['self_rating_' + criterion[2]] or '—'"/></td>
+                                    <td class="orbit-answer"><t t-out="o['self_evidence_' + criterion[2]] or ''"/></td>
+                                </tr></t>
+                                <tr class="overall"><td>OVERALL PERFORMANCE</td><td>Reflect the employee's total contribution; do not rely only on an arithmetic average.</td><td style="text-align:center"><t t-out="o.self_overall_rating or '—'"/> / 5</td><td>Average of entered ratings: <t t-out="'%.2f' % o.self_overall_performance"/> / 5</td></tr>
+                            </tbody>
+                        </table>
+                        <t t-foreach="self_answers" t-as="answer"><div style="margin: 10px 0; page-break-inside: avoid;">
+                            <strong><t t-out="answer[0]"/></strong>
+                            <div class="orbit-answer" style="border:1px solid #cbd5df; padding:7px; min-height:32px"><t t-out="o[answer[1]] or ''"/></div>
+                        </div></t>
+                        <table class="form-table orbit-signatures"><tr>
+                            <td>Employee Name: <t t-out="o.self_signature or o.employee_id.name"/></td>
+                            <td>Date: <t t-if="o.self_signature_date" t-out="o.self_signature_date" t-options="{'widget':'date'}"/></td>
+                            <td>Reviewer: <t t-out="o.reviewer_signature or o.manager_name_display"/></td>
+                        </tr></table>
+                        <p><strong>Employee acknowledgement:</strong> My signature confirms that I completed and discussed this self-evaluation. It does not necessarily indicate agreement with all review outcomes.</p>
+                    </div>
+
+                    <div class="page orbit-review orbit-manager-page">
+                        <table class="orbit-brand"><tr>
+                            <td style="width:72%;">
+                                <img t-if="o.company_id.logo" t-att-src="image_data_uri(o.company_id.logo)" alt="Company Logo" style="width:220px; max-height:80px; object-fit:contain;"/>
+                                <img t-else="" src="https://orbit-health-staging-43298455.dev.odoo.com/web/image/4176-8e71c97b/Logo-Orbit%20JPEG.jpg?access_token=ab051155-39b1-4fa2-8730-a22f188d4381" alt="Orbit Health Solutions" style="width:220px; max-height:80px;"/>
+                            </td>
+                            <td class="orbit-confidential">CONFIDENTIAL</td>
+                        </tr></table>
+                        <h1>MANAGER EVALUATION</h1>
+                        <p class="orbit-subtitle">Performance Review &amp; Development Form</p>
+                        <h2>A. Employee Information</h2>
+                        <table class="form-table info"><tbody>
+                            <tr><th>Employee Name</th><td><t t-out="o.employee_id.name"/></td><th>Employee ID</th><td><t t-out="o.employee_badge_id or ''"/></td></tr>
+                            <tr><th>Job Title</th><td><t t-out="o.job_id.name or ''"/></td><th>Date</th><td><t t-out="o.review_date" t-options="{'widget':'date'}"/></td></tr>
+                            <tr><th>Department</th><td><t t-out="o.department_id.name or ''"/></td><th>Manager</th><td><t t-out="o.manager_name_display or ''"/></td></tr>
+                            <tr><th>Review Period</th><td colspan="3"><t t-if="o.review_period_start" t-out="o.review_period_start" t-options="{'widget':'date'}"/> – <t t-if="o.review_period_end" t-out="o.review_period_end" t-options="{'widget':'date'}"/></td></tr>
+                        </tbody></table>
+                        <h2>B. Rating Scale</h2>
+                        <table class="form-table scale"><thead><tr><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead><tbody><tr><td>Poor</td><td>Fair</td><td>Satisfactory</td><td>Good / Meets Expectations</td><td>Excellent</td></tr></tbody></table>
+                        <p><em>Ratings of 1, 2, or 5 should be supported with a brief explanation or evidence.</em></p>
+                        <h2>C. Performance Assessment</h2>
+                        <table class="form-table assessment"><thead><tr><th style="width:21%">Performance Area</th><th style="width:34%">Performance Standard</th><th style="width:10%; text-align:center">Rating 1–5</th><th style="width:35%">Evidence / Comments</th></tr></thead>
+                            <tbody>
+                                <t t-foreach="criteria" t-as="criterion"><tr>
+                                    <td><t t-out="criterion[0]"/></td><td><t t-out="criterion[1]"/></td>
+                                    <td style="text-align:center"><t t-out="o['mgr_rating_' + criterion[2]] or '—'"/></td>
+                                    <td class="orbit-answer"><t t-out="o['mgr_evidence_' + criterion[2]] or ''"/></td>
+                                </tr></t>
+                                <tr class="overall"><td>OVERALL PERFORMANCE</td><td>Reflect the employee's total contribution; do not rely only on an arithmetic average.</td><td style="text-align:center"><t t-out="o.mgr_overall_rating or '—'"/> / 5</td><td>Average of entered ratings: <t t-out="'%.2f' % o.mgr_overall_performance"/> / 5</td></tr>
+                            </tbody>
+                        </table>
+                        <h2>D. Evaluation</h2>
+                        <div class="orbit-answer" style="border:1px solid #cbd5df; padding:7px"><t t-out="o.mgr_evaluation_summary or ''"/></div>
+                        <p><strong>Additional Comments</strong></p><div class="orbit-answer" style="border:1px solid #cbd5df; padding:7px"><t t-out="o.mgr_additional_comments or ''"/></div>
+                        <p><strong>Goals (as agreed upon by employee and manager)</strong></p><div class="orbit-answer" style="border:1px solid #cbd5df; padding:7px"><t t-out="o.mgr_agreed_goals or ''"/></div>
+                        <h2>E. Verification of Review</h2>
+                        <p>By using this form, you confirm that you have discussed this review in detail with your supervisor. Signing this form does not necessarily indicate that you agree with this evaluation.</p>
+                        <table class="form-table orbit-signatures"><tr>
+                            <td>Employee Signature: <t t-out="o.mgr_employee_signature or o.employee_id.name"/><br/>Date: <t t-if="o.mgr_employee_signature_date" t-out="o.mgr_employee_signature_date" t-options="{'widget':'date'}"/></td>
+                            <td>Manager Signature: <t t-out="o.mgr_signature or o.manager_name_display"/><br/>Date: <t t-if="o.mgr_signature_date" t-out="o.mgr_signature_date" t-options="{'widget':'date'}"/></td>
+                        </tr></table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

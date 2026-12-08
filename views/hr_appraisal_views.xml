@@ -6,8 +6,10 @@
         <field name="inherit_id" ref="hr_appraisal.view_hr_appraisal_form"/>
         <field name="arch" type="xml">
 
-            <xpath expr="//header" position="inside">
-                <button name="action_print_appraisal_pdf" string="Print PDF" type="object"/>
+            <xpath expr="//div[contains(@class, 'oe_title')]/h1/field[@name='employee_id']" position="after">
+                <span class="text-muted fs-5 ms-3" invisible="not employment_start_date">
+                    Start date: <field name="employment_start_date" nolabel="1" readonly="1"/>
+                </span>
             </xpath>
 
             <xpath expr="//div[@name='button_box']" position="inside">
@@ -19,16 +21,153 @@
                 </button>
             </xpath>
 
-            <xpath expr="//div[contains(@class, 'o_appraisal_both_feedback')]" position="before">
-                <group col="2" class="mb-2">
-                    <field name="self_overall_performance" string="Average Self Rating (/ 5)" readonly="1"/>
-                    <field name="mgr_overall_performance" string="Average Manager Rating (/ 5)" readonly="1"/>
-                </group>
+            <!-- Rebuild the standard feedback area as two branded, scrollable feedback panels.
+                 Ratings, evidence and written answers bind directly to appraisal fields. -->
+            <xpath expr="//div[contains(@class, 'o_appraisal_both_feedback')]" position="replace">
+                <div class="o_orbit_review_form container-fluid px-2">
+                    <div class="o_appraisal_both_feedback d-flex flex-column flex-md-row flex-wrap align-items-stretch">
+
+                    <section class="o_appraisal_feedback col-12 col-md-6 border rounded p-3" invisible="not can_see_employee_publish and not employee_feedback_published">
+                        <div class="o_appraisal_feedback_title d-flex justify-content-between align-items-center mb-2">
+                            <h3>Employee's Feedback</h3>
+                        </div>
+                        <p class="text-center text-muted">Performance Review &amp; Development Form</p>
+                        <div class="text-end" invisible="state != '2_pending' or not can_see_employee_publish">
+                            <field name="employee_feedback_published" widget="boolean_toggle_confirm" class="oe_inline"/>
+                            <span>Share employee self-evaluation with appraisers</span>
+                        </div>
+                        <div class="o_appraisal_input scrollable-section position-relative" style="height: 70vh; overflow-y: auto;">
+                        <div class="d-flex justify-content-between align-items-center border-bottom border-3 border-info pb-3 mb-3">
+                            <img src="https://orbit-health-staging-43298455.dev.odoo.com/web/image/4176-8e71c97b/Logo-Orbit%20JPEG.jpg?access_token=ab051155-39b1-4fa2-8730-a22f188d4381" alt="Orbit Health Solutions" style="width: 220px; max-height: 90px; object-fit: contain; object-position: left center;"/>
+                            <strong class="text-primary">CONFIDENTIAL</strong>
+                        </div>
+                        <h1 class="text-center text-primary">EMPLOYEE SELF-EVALUATION</h1>
+                        <h3 class="mt-3">A. Employee Information</h3>
+                        <table class="table table-bordered">
+                            <tbody>
+                                <tr><th>Employee Name</th><td><field name="employee_id" readonly="1" nolabel="1"/></td><th>Evaluation Period</th><td><field name="review_period_start" nolabel="1"/> – <field name="review_period_end" nolabel="1"/></td></tr>
+                                <tr><th>Job Title</th><td><field name="job_id" readonly="1" nolabel="1"/></td><th>Date</th><td><field name="review_date" nolabel="1"/></td></tr>
+                                <tr><th>Department</th><td><field name="department_id" readonly="1" nolabel="1"/></td><th>Manager / Reviewer</th><td><field name="manager_name_display" readonly="1" nolabel="1"/></td></tr>
+                            </tbody>
+                        </table>
+                        <p><strong>Purpose:</strong> Reflect on performance, achievements, challenges, and development priorities during the review period. Support ratings with specific examples or measurable results where possible.</p>
+
+                        <h3 class="mt-4">B. Rating Scale</h3>
+                        <table class="table table-bordered text-center"><thead><tr><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead><tbody><tr><td>Poor</td><td>Fair</td><td>Satisfactory</td><td>Good / Meets Expectations</td><td>Excellent</td></tr></tbody></table>
+                        <p class="text-muted"><em>Ratings of 1, 2, or 5 should be supported with a brief explanation or evidence.</em></p>
+
+                        <h3 class="mt-4">C. Performance Assessment</h3>
+                        <table class="table table-bordered">
+                            <thead><tr><th>Performance Area</th><th>Performance Standard</th><th>Rating (1–5)</th><th>Evidence / Comments</th></tr></thead>
+                            <tbody>
+                                <tr><th>Planning &amp; Execution</th><td>Maintains a clear work plan or action plan and follows through on priorities.</td><td><field name="self_rating_planning" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/></td><td><field name="self_evidence_planning" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/></td></tr>
+                                <tr><th>Reporting &amp; Documentation</th><td>Provides accurate, complete, and timely reports and maintains required records.</td><td><field name="self_rating_reporting" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/></td><td><field name="self_evidence_reporting" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/></td></tr>
+                                <tr><th>Timely Delivery</th><td>Completes agreed work and deliverables within established deadlines.</td><td><field name="self_rating_delivery" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/></td><td><field name="self_evidence_delivery" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/></td></tr>
+                                <tr><th>Problem-Solving Skill</th><td>Identifies issues, analyzes root causes, and proposes practical solutions.</td><td><field name="self_rating_problem_solving" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/></td><td><field name="self_evidence_problem_solving" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/></td></tr>
+                                <tr><th>Job Knowledge</th><td>Demonstrates the technical and functional knowledge required for the role.</td><td><field name="self_rating_knowledge" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/></td><td><field name="self_evidence_knowledge" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/></td></tr>
+                                <tr><th>Quality of Work</th><td>Produces accurate, thorough, professional work with attention to detail.</td><td><field name="self_rating_quality" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/></td><td><field name="self_evidence_quality" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/></td></tr>
+                                <tr><th>Attendance &amp; Punctuality</th><td>Is reliable, available as required, and respects agreed working schedules.</td><td><field name="self_rating_attendance" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/></td><td><field name="self_evidence_attendance" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/></td></tr>
+                                <tr><th>Initiative &amp; Ownership</th><td>Acts proactively, takes responsibility, and follows tasks through to completion.</td><td><field name="self_rating_initiative" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/></td><td><field name="self_evidence_initiative" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/></td></tr>
+                                <tr><th>Communication, Teamwork &amp; Collaboration</th><td>Communicates clearly, professionally, and promptly with relevant stakeholders and colleagues to support team goals.</td><td><field name="self_rating_communication" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/></td><td><field name="self_evidence_communication" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/></td></tr>
+                                <tr><th>Dependability &amp; Accountability</th><td>Meets commitments consistently and takes accountability for results.</td><td><field name="self_rating_dependability" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/></td><td><field name="self_evidence_dependability" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/></td></tr>
+                                <tr class="table-info"><th>OVERALL PERFORMANCE</th><td>Reflect the employee’s total contribution; do not rely only on an arithmetic average.</td><td><field name="self_overall_rating" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/> / 5</td><td>Average of entered ratings: <field name="self_overall_performance" nolabel="1" readonly="1"/> / 5</td></tr>
+                            </tbody>
+                        </table>
+
+                        <h3 class="mt-4">D. Results &amp; Contribution</h3>
+                        <div class="mb-3"><span class="o_form_label">1. What were your 3–5 most important goals or deliverables during this review period? Describe the result achieved and include measurable evidence where possible.</span><field name="self_result_goals" nolabel="1" placeholder="Enter response..." readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/></div>
+                        <div class="mb-3"><span class="o_form_label">2. What accomplishment are you most proud of, and what impact did it have on the team, customer, project, or organization?</span><field name="self_proud_accomplishment" nolabel="1" placeholder="Enter response..." readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/></div>
+                        <div class="mb-3"><span class="o_form_label">3. Which commitments or goals were not fully achieved? What factors contributed, and what will you do differently next time?</span><field name="self_unmet_goals" nolabel="1" placeholder="Enter response..." readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/></div>
+
+                        <h3 class="mt-4">E. Strengths, Development &amp; Support</h3>
+                        <div class="mb-3"><span class="o_form_label">4. What are your greatest strengths? Give examples of how you applied them during this review period.</span><field name="self_strengths" nolabel="1" placeholder="Enter response..." readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/></div>
+                        <div class="mb-3"><span class="o_form_label">5. What are your top 2–3 areas for improvement or development? What specific actions will you take?</span><field name="self_development_areas" nolabel="1" placeholder="Enter response..." readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/></div>
+                        <div class="mb-3"><span class="o_form_label">6. What training, coaching, tools, resources, or management support would help you perform more effectively?</span><field name="self_support_needed" nolabel="1" placeholder="Enter response..." readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/></div>
+
+                        <h3 class="mt-4">F. Teamwork, Culture &amp; Role Effectiveness</h3>
+                        <div class="mb-3"><span class="o_form_label">7. How effectively do you work with your team and key stakeholders? Describe collaboration challenges and how they could be improved.</span><field name="self_teamwork" nolabel="1" placeholder="Enter response..." readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/></div>
+                        <div class="mb-3"><span class="o_form_label">8. Which parts of your role are most valuable or motivating? Are there responsibilities or processes that should be changed, simplified, or eliminated? Why?</span><field name="self_role_effectiveness" nolabel="1" placeholder="Enter response..." readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/></div>
+                        <div class="mb-3"><span class="o_form_label">9. How would you describe the organization’s culture? What should we continue doing, start doing, or stop doing to improve performance and employee experience?</span><field name="self_culture" nolabel="1" placeholder="Enter response..." readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/></div>
+
+                        <h3 class="mt-4">G. Overall Comments &amp; Acknowledgement</h3>
+                        <div class="mb-3"><span class="o_form_label">10. Additional comments or recommendations</span><field name="self_additional_comments" nolabel="1" placeholder="Enter response..." readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/></div>
+                        <group col="4">
+                            <field name="self_signature" readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/>
+                            <field name="self_signature_date" readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/>
+                            <field name="reviewer_signature" readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/>
+                        </group>
+                        <p class="text-muted"><strong>Employee acknowledgement:</strong> My signature confirms that I completed and discussed this self-evaluation. It does not necessarily indicate agreement with all review outcomes.</p>
+                        </div>
+                    </section>
+
+                    <section class="o_appraisal_feedback o_appraisal_manager_feedback col-12 col-md-6 border rounded p-3" invisible="not can_see_manager_publish and not manager_feedback_published">
+                        <div class="o_appraisal_feedback_title d-flex justify-content-between align-items-center mb-2">
+                            <h3>Manager's Feedback</h3>
+                        </div>
+                        <p class="text-center text-muted">Performance Review &amp; Development Form</p>
+                        <div class="text-end" invisible="state != '2_pending' or not can_see_manager_publish">
+                            <field name="manager_feedback_published" widget="boolean_toggle" class="oe_inline"/>
+                            <span>Share manager evaluation with employee</span>
+                        </div>
+                        <div class="o_appraisal_input scrollable-section position-relative" style="height: 70vh; overflow-y: auto;">
+                        <div class="d-flex justify-content-between align-items-center border-bottom border-3 border-info pb-3 mb-3">
+                            <img src="https://orbit-health-staging-43298455.dev.odoo.com/web/image/4176-8e71c97b/Logo-Orbit%20JPEG.jpg?access_token=ab051155-39b1-4fa2-8730-a22f188d4381" alt="Orbit Health Solutions" style="width: 220px; max-height: 90px; object-fit: contain; object-position: left center;"/>
+                            <strong class="text-primary">CONFIDENTIAL</strong>
+                        </div>
+                        <h1 class="text-center text-primary">MANAGER EVALUATION</h1>
+                        <h3 class="mt-3">A. Employee Information</h3>
+                        <table class="table table-bordered">
+                            <tbody>
+                                <tr><th>Employee Name</th><td><field name="employee_id" readonly="1" nolabel="1"/></td><th>Employee ID</th><td><field name="employee_badge_id" groups="hr.group_hr_user" readonly="1" nolabel="1"/></td></tr>
+                                <tr><th>Job Title</th><td><field name="job_id" readonly="1" nolabel="1"/></td><th>Date</th><td><field name="review_date" readonly="1" nolabel="1"/></td></tr>
+                                <tr><th>Department</th><td><field name="department_id" readonly="1" nolabel="1"/></td><th>Manager</th><td><field name="manager_name_display" readonly="1" nolabel="1"/></td></tr>
+                                <tr><th>Review Period</th><td colspan="3"><field name="review_period_start" readonly="1" nolabel="1"/> – <field name="review_period_end" readonly="1" nolabel="1"/></td></tr>
+                            </tbody>
+                        </table>
+                        <h3 class="mt-4">B. Rating Scale</h3>
+                        <table class="table table-bordered text-center"><thead><tr><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead><tbody><tr><td>Poor</td><td>Fair</td><td>Satisfactory</td><td>Good / Meets Expectations</td><td>Excellent</td></tr></tbody></table>
+                        <p class="text-muted"><em>Ratings of 1, 2, or 5 should be supported with a brief explanation or evidence.</em></p>
+                        <h3 class="mt-4">C. Performance Assessment</h3>
+                        <table class="table table-bordered">
+                            <thead><tr><th>Performance Area</th><th>Performance Standard</th><th>Rating (1–5)</th><th>Evidence / Comments</th></tr></thead>
+                            <tbody>
+                                <tr><th>Planning &amp; Execution</th><td>Maintains a clear work plan or action plan and follows through on priorities.</td><td><field name="mgr_rating_planning" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_manager_publish"/></td><td><field name="mgr_evidence_planning" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_manager_publish"/></td></tr>
+                                <tr><th>Reporting &amp; Documentation</th><td>Provides accurate, complete, and timely reports and maintains required records.</td><td><field name="mgr_rating_reporting" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_manager_publish"/></td><td><field name="mgr_evidence_reporting" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_manager_publish"/></td></tr>
+                                <tr><th>Timely Delivery</th><td>Completes agreed work and deliverables within established deadlines.</td><td><field name="mgr_rating_delivery" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_manager_publish"/></td><td><field name="mgr_evidence_delivery" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_manager_publish"/></td></tr>
+                                <tr><th>Problem-Solving Skill</th><td>Identifies issues, analyzes root causes, and proposes practical solutions.</td><td><field name="mgr_rating_problem_solving" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_manager_publish"/></td><td><field name="mgr_evidence_problem_solving" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_manager_publish"/></td></tr>
+                                <tr><th>Job Knowledge</th><td>Demonstrates the technical and functional knowledge required for the role.</td><td><field name="mgr_rating_knowledge" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_manager_publish"/></td><td><field name="mgr_evidence_knowledge" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_manager_publish"/></td></tr>
+                                <tr><th>Quality of Work</th><td>Produces accurate, thorough, professional work with attention to detail.</td><td><field name="mgr_rating_quality" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_manager_publish"/></td><td><field name="mgr_evidence_quality" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_manager_publish"/></td></tr>
+                                <tr><th>Attendance &amp; Punctuality</th><td>Is reliable, available as required, and respects agreed working schedules.</td><td><field name="mgr_rating_attendance" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_manager_publish"/></td><td><field name="mgr_evidence_attendance" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_manager_publish"/></td></tr>
+                                <tr><th>Initiative &amp; Ownership</th><td>Acts proactively, takes responsibility, and follows tasks through to completion.</td><td><field name="mgr_rating_initiative" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_manager_publish"/></td><td><field name="mgr_evidence_initiative" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_manager_publish"/></td></tr>
+                                <tr><th>Communication, Teamwork &amp; Collaboration</th><td>Communicates clearly, professionally, and promptly with relevant stakeholders and colleagues to support team goals.</td><td><field name="mgr_rating_communication" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_manager_publish"/></td><td><field name="mgr_evidence_communication" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_manager_publish"/></td></tr>
+                                <tr><th>Dependability &amp; Accountability</th><td>Meets commitments consistently and takes accountability for results.</td><td><field name="mgr_rating_dependability" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_manager_publish"/></td><td><field name="mgr_evidence_dependability" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_manager_publish"/></td></tr>
+                                <tr class="table-info"><th>OVERALL PERFORMANCE</th><td>Reflect the employee’s total contribution; do not rely only on an arithmetic average.</td><td><field name="mgr_overall_rating" nolabel="1" readonly="state not in ['1_new', '2_pending'] or not can_see_manager_publish"/> / 5</td><td>Average of entered ratings: <field name="mgr_overall_performance" nolabel="1" readonly="1"/> / 5</td></tr>
+                            </tbody>
+                        </table>
+                        <h3 class="mt-4">D. Evaluation</h3>
+                        <field name="mgr_evaluation_summary" nolabel="1" placeholder="Evaluation summary..." readonly="state not in ['1_new', '2_pending'] or not can_see_manager_publish"/>
+                        <h4 class="mt-3">Additional Comments</h4>
+                        <field name="mgr_additional_comments" nolabel="1" placeholder="Additional comments..." readonly="state not in ['1_new', '2_pending'] or not can_see_manager_publish"/>
+                        <h4 class="mt-3">Goals (as agreed upon by employee and manager)</h4>
+                        <field name="mgr_agreed_goals" nolabel="1" placeholder="Agreed goals..." readonly="state not in ['1_new', '2_pending'] or not can_see_manager_publish"/>
+                        <h3 class="mt-4">E. Verification of Review</h3>
+                        <div class="alert alert-light border">By using this form, you confirm that you have discussed this review in detail with your supervisor. Signing this form does not necessarily indicate that you agree with this evaluation.</div>
+                        <field name="review_verified" readonly="state not in ['1_new', '2_pending'] or not can_see_manager_publish"/>
+                        <group col="4">
+                            <field name="mgr_employee_signature" readonly="state not in ['1_new', '2_pending'] or not can_see_manager_publish"/>
+                            <field name="mgr_employee_signature_date" readonly="state not in ['1_new', '2_pending'] or not can_see_manager_publish"/>
+                            <field name="mgr_signature" readonly="state not in ['1_new', '2_pending'] or not can_see_manager_publish"/>
+                            <field name="mgr_signature_date" readonly="state not in ['1_new', '2_pending'] or not can_see_manager_publish"/>
+                        </group>
+                        </div>
+                    </section>
+                    </div>
+                </div>
             </xpath>
 
             <xpath expr="//notebook" position="inside">
                 <!-- TAB 1: PAYROLL & COMPENSATION (Requirements 1 & 2) -->
-                <page string="Payroll &amp; Compensation" name="payroll_compensation">
+                <page string="Payroll" name="payroll_compensation">
                     <group>
                         <group string="Employment Details">
                             <field name="employment_start_date"/>
@@ -75,29 +214,66 @@
                                 <field name="line_type_id" string="Resume Section"/>
                                 <field name="certificate_filename" column_invisible="1"/>
                                 <field name="certificate_file" string="Certificate" filename="certificate_filename" widget="binary"/>
+                                <button name="action_preview_certificate" type="object" string="Preview" icon="fa-eye" invisible="not certificate_file"/>
                             </list>
                         </field>
-                    </group>
-                    <group string="Suggested Training Goals">
-                        <field name="suggested_training_goal_ids" nolabel="1" readonly="state == '3_done'" colspan="2">
-                            <list editable="bottom">
-                                <field name="training_name"/>
-                                <field name="description"/>
-                                <field name="target_date"/>
-                                <field name="goal_id" string="Tracked Goal" options="{'no_create': True}"/>
-                                <field name="goal_progression" string="Progress" widget="badge"/>
-                            </list>
-                        </field>
-                        <div class="text-muted">
-                            <span>When the appraisal is marked Done, each suggestion is added to the employee's Goals with the Training tag.</span>
-                        </div>
                     </group>
                     <group class="oe_subtotal_footer oe_right">
                         <field name="total_trainings_taken" class="oe_subtotal_footer_separator"/>
                     </group>
                 </page>
+
+                <page string="Benefits" name="benefits" groups="hr.group_hr_user">
+                    <group>
+                        <group string="Benefits">
+                            <field name="benefit_insurance" placeholder="Coverage, provider, or policy details"/>
+                            <field name="benefit_housing" placeholder="Housing arrangement or allowance details"/>
+                            <field name="benefit_vehicle" placeholder="Vehicle or transport benefit details"/>
+                            <field name="benefit_commission" placeholder="Commission arrangement"/>
+                            <field name="benefit_other" placeholder="Other benefits"/>
+                        </group>
+                    </group>
+                </page>
+
+                <page string="TOR / KPI" name="tor_kpi" groups="hr.group_hr_user">
+                    <group>
+                        <group string="Terms of Reference">
+                            <field name="tor_old"/>
+                            <field name="tor_new"/>
+                        </group>
+                        <group string="Key Performance Indicators">
+                            <field name="kpi_old"/>
+                            <field name="kpi_new"/>
+                        </group>
+                    </group>
+                </page>
+
+                <page string="General" name="general_information" groups="hr.group_hr_user">
+                    <group>
+                        <group string="Bank Information">
+                            <field name="bank_information" placeholder="Bank and account details"/>
+                        </group>
+                        <group string="Guarantor">
+                            <field name="guarantor_information" placeholder="Guarantor name and contact details"/>
+                        </group>
+                        <group string="Emergency Contact">
+                            <field name="emergency_contact_information" placeholder="Name, relationship, and contact details"/>
+                        </group>
+                    </group>
+                </page>
             </xpath>
 
+        </field>
+    </record>
+
+    <record id="view_hr_appraisal_goal_search_inherit_source_appraisal" model="ir.ui.view">
+        <field name="name">hr.appraisal.goal.search.inherit.source.appraisal</field>
+        <field name="model">hr.appraisal.goal</field>
+        <field name="inherit_id" ref="hr_appraisal.hr_appraisal_goal_view_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search/separator[1]" position="before">
+                <filter string="Suggested from Appraisals" name="suggested_from_appraisals" domain="[('source_appraisal_id', '!=', False)]"/>
+            </xpath>
         </field>
     </record>
 

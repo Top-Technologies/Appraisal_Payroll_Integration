@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <function model="hr.appraisal" name="_configure_appraisal_print_reports"/>
+</odoo>

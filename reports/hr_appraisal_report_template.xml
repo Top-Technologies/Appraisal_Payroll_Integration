@@ -39,6 +39,9 @@
                                     <div style="font-size: 11px; color: #64748b; margin-top: 5px;">
                                         Appraisal Ref: #<t t-out="o.id"/> | Date: <t t-out="o.date_close" t-options="{'widget': 'date'}"/>
                                     </div>
+                                    <div t-if="o.employment_start_date" style="font-size: 11px; color: #64748b; margin-top: 5px;">
+                                        Employee Start Date: <t t-out="o.employment_start_date" t-options="{'widget': 'date'}"/>
+                                    </div>
                                 </td>
                             </tr>
                         </table>
@@ -195,6 +198,23 @@
                                     Employee's Self-Assessment &amp; Feedback
                                 </div>
                                 <div style="padding: 12px 14px; font-size: 12px; min-height: 50px; background-color: #ffffff;">
+                                    <div style="font-weight:700; color:#1e3a8a; margin-bottom:6px;">Self-Evaluation Ratings — <t t-out="o.employee_id.name"/></div>
+                                    <table style="width:100%; border-collapse:collapse; font-size:11px; margin-bottom:12px;">
+                                        <thead><tr style="background:#eaf2f8;"><th style="padding:5px; border:1px solid #cbd5e1; text-align:left;">Performance Area</th><th style="padding:5px; border:1px solid #cbd5e1; text-align:center;">Rating (1–5)</th></tr></thead>
+                                        <tbody>
+                                            <tr><td style="padding:4px; border:1px solid #cbd5e1;">Planning &amp; Execution</td><td style="padding:4px; border:1px solid #cbd5e1; text-align:center;"><span t-if="o.self_rating_planning" t-field="o.self_rating_planning"/><span t-else="">—</span></td></tr>
+                                            <tr><td style="padding:4px; border:1px solid #cbd5e1;">Reporting &amp; Documentation</td><td style="padding:4px; border:1px solid #cbd5e1; text-align:center;"><span t-if="o.self_rating_reporting" t-field="o.self_rating_reporting"/><span t-else="">—</span></td></tr>
+                                            <tr><td style="padding:4px; border:1px solid #cbd5e1;">Timely Delivery</td><td style="padding:4px; border:1px solid #cbd5e1; text-align:center;"><span t-if="o.self_rating_delivery" t-field="o.self_rating_delivery"/><span t-else="">—</span></td></tr>
+                                            <tr><td style="padding:4px; border:1px solid #cbd5e1;">Problem-Solving Skill</td><td style="padding:4px; border:1px solid #cbd5e1; text-align:center;"><span t-if="o.self_rating_problem_solving" t-field="o.self_rating_problem_solving"/><span t-else="">—</span></td></tr>
+                                            <tr><td style="padding:4px; border:1px solid #cbd5e1;">Job Knowledge</td><td style="padding:4px; border:1px solid #cbd5e1; text-align:center;"><span t-if="o.self_rating_knowledge" t-field="o.self_rating_knowledge"/><span t-else="">—</span></td></tr>
+                                            <tr><td style="padding:4px; border:1px solid #cbd5e1;">Quality of Work</td><td style="padding:4px; border:1px solid #cbd5e1; text-align:center;"><span t-if="o.self_rating_quality" t-field="o.self_rating_quality"/><span t-else="">—</span></td></tr>
+                                            <tr><td style="padding:4px; border:1px solid #cbd5e1;">Attendance &amp; Punctuality</td><td style="padding:4px; border:1px solid #cbd5e1; text-align:center;"><span t-if="o.self_rating_attendance" t-field="o.self_rating_attendance"/><span t-else="">—</span></td></tr>
+                                            <tr><td style="padding:4px; border:1px solid #cbd5e1;">Initiative &amp; Ownership</td><td style="padding:4px; border:1px solid #cbd5e1; text-align:center;"><span t-if="o.self_rating_initiative" t-field="o.self_rating_initiative"/><span t-else="">—</span></td></tr>
+                                            <tr><td style="padding:4px; border:1px solid #cbd5e1;">Communication, Teamwork &amp; Collaboration</td><td style="padding:4px; border:1px solid #cbd5e1; text-align:center;"><span t-if="o.self_rating_communication" t-field="o.self_rating_communication"/><span t-else="">—</span></td></tr>
+                                            <tr><td style="padding:4px; border:1px solid #cbd5e1;">Dependability &amp; Accountability</td><td style="padding:4px; border:1px solid #cbd5e1; text-align:center;"><span t-if="o.self_rating_dependability" t-field="o.self_rating_dependability"/><span t-else="">—</span></td></tr>
+                                            <tr style="font-weight:700; background:#eaf2f8;"><td style="padding:5px; border:1px solid #cbd5e1;">Average of entered self-ratings</td><td style="padding:5px; border:1px solid #cbd5e1; text-align:center;"><span t-field="o.self_overall_performance"/> / 5</td></tr>
+                                        </tbody>
+                                    </table>
                                     <t t-if="o.accessible_employee_feedback and o.accessible_employee_feedback != 'Unpublished'">
                                         <t t-out="o.accessible_employee_feedback"/>
                                     </t>
@@ -213,6 +233,23 @@
                                     Manager's Evaluation &amp; Feedback
                                 </div>
                                 <div style="padding: 12px 14px; font-size: 12px; min-height: 50px; background-color: #ffffff;">
+                                    <div style="font-weight:700; color:#1e3a8a; margin-bottom:6px;">Manager Evaluation Ratings — <t t-out="o.employee_id.name"/></div>
+                                    <table style="width:100%; border-collapse:collapse; font-size:11px; margin-bottom:12px;">
+                                        <thead><tr style="background:#eaf2f8;"><th style="padding:5px; border:1px solid #cbd5e1; text-align:left;">Performance Area</th><th style="padding:5px; border:1px solid #cbd5e1; text-align:center;">Rating (1–5)</th></tr></thead>
+                                        <tbody>
+                                            <tr><td style="padding:4px; border:1px solid #cbd5e1;">Planning &amp; Execution</td><td style="padding:4px; border:1px solid #cbd5e1; text-align:center;"><span t-if="o.mgr_rating_planning" t-field="o.mgr_rating_planning"/><span t-else="">—</span></td></tr>
+                                            <tr><td style="padding:4px; border:1px solid #cbd5e1;">Reporting &amp; Documentation</td><td style="padding:4px; border:1px solid #cbd5e1; text-align:center;"><span t-if="o.mgr_rating_reporting" t-field="o.mgr_rating_reporting"/><span t-else="">—</span></td></tr>
+                                            <tr><td style="padding:4px; border:1px solid #cbd5e1;">Timely Delivery</td><td style="padding:4px; border:1px solid #cbd5e1; text-align:center;"><span t-if="o.mgr_rating_delivery" t-field="o.mgr_rating_delivery"/><span t-else="">—</span></td></tr>
+                                            <tr><td style="padding:4px; border:1px solid #cbd5e1;">Problem-Solving Skill</td><td style="padding:4px; border:1px solid #cbd5e1; text-align:center;"><span t-if="o.mgr_rating_problem_solving" t-field="o.mgr_rating_problem_solving"/><span t-else="">—</span></td></tr>
+                                            <tr><td style="padding:4px; border:1px solid #cbd5e1;">Job Knowledge</td><td style="padding:4px; border:1px solid #cbd5e1; text-align:center;"><span t-if="o.mgr_rating_knowledge" t-field="o.mgr_rating_knowledge"/><span t-else="">—</span></td></tr>
+                                            <tr><td style="padding:4px; border:1px solid #cbd5e1;">Quality of Work</td><td style="padding:4px; border:1px solid #cbd5e1; text-align:center;"><span t-if="o.mgr_rating_quality" t-field="o.mgr_rating_quality"/><span t-else="">—</span></td></tr>
+                                            <tr><td style="padding:4px; border:1px solid #cbd5e1;">Attendance &amp; Punctuality</td><td style="padding:4px; border:1px solid #cbd5e1; text-align:center;"><span t-if="o.mgr_rating_attendance" t-field="o.mgr_rating_attendance"/><span t-else="">—</span></td></tr>
+                                            <tr><td style="padding:4px; border:1px solid #cbd5e1;">Initiative &amp; Ownership</td><td style="padding:4px; border:1px solid #cbd5e1; text-align:center;"><span t-if="o.mgr_rating_initiative" t-field="o.mgr_rating_initiative"/><span t-else="">—</span></td></tr>
+                                            <tr><td style="padding:4px; border:1px solid #cbd5e1;">Communication, Teamwork &amp; Collaboration</td><td style="padding:4px; border:1px solid #cbd5e1; text-align:center;"><span t-if="o.mgr_rating_communication" t-field="o.mgr_rating_communication"/><span t-else="">—</span></td></tr>
+                                            <tr><td style="padding:4px; border:1px solid #cbd5e1;">Dependability &amp; Accountability</td><td style="padding:4px; border:1px solid #cbd5e1; text-align:center;"><span t-if="o.mgr_rating_dependability" t-field="o.mgr_rating_dependability"/><span t-else="">—</span></td></tr>
+                                            <tr style="font-weight:700; background:#eaf2f8;"><td style="padding:5px; border:1px solid #cbd5e1;">Average of entered manager ratings</td><td style="padding:5px; border:1px solid #cbd5e1; text-align:center;"><span t-field="o.mgr_overall_performance"/> / 5</td></tr>
+                                        </tbody>
+                                    </table>
                                     <t t-if="o.accessible_manager_feedback and o.accessible_manager_feedback != 'Unpublished'">
                                         <t t-out="o.accessible_manager_feedback"/>
                                     </t>

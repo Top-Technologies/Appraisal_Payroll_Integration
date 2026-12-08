@@ -29,6 +29,125 @@ class HrAppraisalTrainingGoalLine(models.Model):
     goal_progression = fields.Selection(related='goal_id.progression', string='Goal Progress', readonly=True)
 
 
+class HrResumeLineCertificatePreview(models.Model):
+    _inherit = 'hr.resume.line'
+
+    def action_preview_certificate(self):
+        self.ensure_one()
+        if not self.certificate_file:
+            return False
+        return {
+            'type': 'ir.actions.act_url',
+            'url': f'/web/content/hr.resume.line/{self.id}/certificate_file?download=false',
+            'target': 'new',
+        }
+
+
+class ApprovalRequestPerDiem(models.Model):
+    _inherit = 'approval.request'
+
+    is_per_diem_request = fields.Boolean(
+        compute='_compute_is_per_diem_request',
+    )
+    perdiem_employee_id = fields.Many2one(
+        'hr.employee', string='Employee', default=lambda self: self._default_perdiem_employee(),
+        check_company=True, tracking=True,
+    )
+    place_visited = fields.Char(string='Place Visited', tracking=True)
+    accounting_year_end = fields.Char(string='Accounting Year End', size=4, tracking=True)
+    departure_date = fields.Date(string='Date of Departure', tracking=True)
+    return_date = fields.Date(string='Date Returned', tracking=True)
+
+    perdiem_currency_id = fields.Many2one(
+        'res.currency', string='Currency', default=lambda self: self.env.company.currency_id,
+        tracking=True,
+    )
+    perdiem_days = fields.Float(string='Number of Days', tracking=True)
+    perdiem_per_day = fields.Monetary(
+        string='Per Diem per Day', currency_field='perdiem_currency_id', tracking=True,
+    )
+    perdiem_total = fields.Monetary(
+        string='Total Per Diem Amount', currency_field='perdiem_currency_id',
+        compute='_compute_perdiem_total', store=True, tracking=True,
+    )
+
+    advance_company_amount = fields.Monetary(
+        string='Advance Taken from Company', currency_field='perdiem_currency_id', tracking=True,
+    )
+    advance_company_amount_2 = fields.Monetary(
+        string='Additional Company Advance', currency_field='perdiem_currency_id', tracking=True,
+    )
+    advance_other_amount = fields.Monetary(
+        string='Advance from Other Sources', currency_field='perdiem_currency_id', tracking=True,
+    )
+
+    hotel_amount = fields.Monetary(
+        string='Hotel Room Consumption', currency_field='perdiem_currency_id', tracking=True,
+    )
+    additional_payment_amount = fields.Monetary(
+        string='Additional Payment', currency_field='perdiem_currency_id', tracking=True,
+    )
+    travel_ticket_amount = fields.Monetary(
+        string='Air / Bus / Train Ticket', currency_field='perdiem_currency_id', tracking=True,
+    )
+
+    # The settlement totals remain editable as in the supplied form. A single
+    # currency is selected per request and is shared by every monetary field.
+    total_perdiem_travel = fields.Monetary(
+        string='Total Per Diem and Traveling', currency_field='perdiem_currency_id', tracking=True,
+    )
+    total_recoverable_travel = fields.Monetary(
+        string='Total Recoverable Traveling Expenses', currency_field='perdiem_currency_id', tracking=True,
+    )
+    balance_due_orbit = fields.Monetary(
+        string='Balance Due to ORBIT', currency_field='perdiem_currency_id', tracking=True,
+    )
+    employee_acknowledgement = fields.Boolean(string='Employee Acknowledgement', tracking=True)
+
+    @api.model
+    def _default_perdiem_employee(self):
+        return self.env['hr.employee'].search([
+            ('user_id', '=', self.env.user.id),
+            ('company_id', '=', self.env.company.id),
+        ], limit=1)
+
+    @api.depends('category_id')
+    def _compute_is_per_diem_request(self):
+        category = self.env.ref(
+            'appraisal_payroll_integration.approval_category_per_diem',
+            raise_if_not_found=False,
+        )
+        for request in self:
+            request.is_per_diem_request = bool(category and request.category_id == category)
+
+    @api.depends('perdiem_days', 'perdiem_per_day')
+    def _compute_perdiem_total(self):
+        for request in self:
+            request.perdiem_total = request.perdiem_days * request.perdiem_per_day
+
+    @api.onchange('request_owner_id')
+    def _onchange_perdiem_request_owner(self):
+        if self.request_owner_id:
+            employee = self.env['hr.employee'].search([
+                ('user_id', '=', self.request_owner_id.id),
+                ('company_id', '=', self.company_id.id),
+            ], limit=1)
+            if employee:
+                self.perdiem_employee_id = employee
+
+    @api.constrains('departure_date', 'return_date')
+    def _check_perdiem_dates(self):
+        for request in self:
+            if request.departure_date and request.return_date and request.departure_date > request.return_date:
+                raise ValidationError(_('The departure date must be on or before the return date.'))
+
+    @api.constrains('accounting_year_end')
+    def _check_accounting_year_end(self):
+        for request in self:
+            if request.accounting_year_end and not re.fullmatch(r'\d{4}', request.accounting_year_end):
+                raise ValidationError(_('Accounting Year End must be a four-digit year, such as 2026.'))
+
+
 class HrAppraisalGoal(models.Model):
     _inherit = 'hr.appraisal.goal'
 
@@ -84,6 +203,108 @@ class HrAppraisal(models.Model):
     proposed_non_taxable_transport_allowance_kp = fields.Monetary(string='Proposed Non-Taxable Transport Allowance KP', currency_field='currency_id')
     proposed_net_salary_kp = fields.Monetary(string='Proposed Net Salary KP', currency_field='currency_id')
 
+    # Structured scores embedded in the appraisal's self and manager review forms.
+    self_rating_planning = fields.Float(string='Planning & Execution', digits=(16, 2))
+    self_rating_reporting = fields.Float(string='Reporting & Documentation', digits=(16, 2))
+    self_rating_delivery = fields.Float(string='Timely Delivery', digits=(16, 2))
+    self_rating_problem_solving = fields.Float(string='Problem-Solving Skill', digits=(16, 2))
+    self_rating_knowledge = fields.Float(string='Job Knowledge', digits=(16, 2))
+    self_rating_quality = fields.Float(string='Quality of Work', digits=(16, 2))
+    self_rating_attendance = fields.Float(string='Attendance & Punctuality', digits=(16, 2))
+    self_rating_initiative = fields.Float(string='Initiative & Ownership', digits=(16, 2))
+    self_rating_communication = fields.Float(string='Communication, Teamwork & Collaboration', digits=(16, 2))
+    self_rating_dependability = fields.Float(string='Dependability & Accountability', digits=(16, 2))
+
+    mgr_rating_planning = fields.Float(string='Planning & Execution', digits=(16, 2))
+    mgr_rating_reporting = fields.Float(string='Reporting & Documentation', digits=(16, 2))
+    mgr_rating_delivery = fields.Float(string='Timely Delivery', digits=(16, 2))
+    mgr_rating_problem_solving = fields.Float(string='Problem-Solving Skill', digits=(16, 2))
+    mgr_rating_knowledge = fields.Float(string='Job Knowledge', digits=(16, 2))
+    mgr_rating_quality = fields.Float(string='Quality of Work', digits=(16, 2))
+    mgr_rating_attendance = fields.Float(string='Attendance & Punctuality', digits=(16, 2))
+    mgr_rating_initiative = fields.Float(string='Initiative & Ownership', digits=(16, 2))
+    mgr_rating_communication = fields.Float(string='Communication, Teamwork & Collaboration', digits=(16, 2))
+    mgr_rating_dependability = fields.Float(string='Dependability & Accountability', digits=(16, 2))
+
+    company_logo = fields.Image(related='company_id.logo', readonly=True)
+    employee_badge_id = fields.Char(related='employee_id.barcode', readonly=True, groups='hr.group_hr_user')
+    manager_name_display = fields.Char(
+        string='Manager / Reviewer',
+        compute='_compute_manager_name_display',
+    )
+    review_period_start = fields.Date(string='Review Period Start')
+    review_period_end = fields.Date(string='Review Period End')
+    review_date = fields.Date(string='Review Date', default=fields.Date.context_today)
+
+    self_evidence_planning = fields.Text(string='Self Evidence: Planning & Execution')
+    self_evidence_reporting = fields.Text(string='Self Evidence: Reporting & Documentation')
+    self_evidence_delivery = fields.Text(string='Self Evidence: Timely Delivery')
+    self_evidence_problem_solving = fields.Text(string='Self Evidence: Problem-Solving Skill')
+    self_evidence_knowledge = fields.Text(string='Self Evidence: Job Knowledge')
+    self_evidence_quality = fields.Text(string='Self Evidence: Quality of Work')
+    self_evidence_attendance = fields.Text(string='Self Evidence: Attendance & Punctuality')
+    self_evidence_initiative = fields.Text(string='Self Evidence: Initiative & Ownership')
+    self_evidence_communication = fields.Text(string='Self Evidence: Communication, Teamwork & Collaboration')
+    self_evidence_dependability = fields.Text(string='Self Evidence: Dependability & Accountability')
+
+    mgr_evidence_planning = fields.Text(string='Manager Evidence: Planning & Execution')
+    mgr_evidence_reporting = fields.Text(string='Manager Evidence: Reporting & Documentation')
+    mgr_evidence_delivery = fields.Text(string='Manager Evidence: Timely Delivery')
+    mgr_evidence_problem_solving = fields.Text(string='Manager Evidence: Problem-Solving Skill')
+    mgr_evidence_knowledge = fields.Text(string='Manager Evidence: Job Knowledge')
+    mgr_evidence_quality = fields.Text(string='Manager Evidence: Quality of Work')
+    mgr_evidence_attendance = fields.Text(string='Manager Evidence: Attendance & Punctuality')
+    mgr_evidence_initiative = fields.Text(string='Manager Evidence: Initiative & Ownership')
+    mgr_evidence_communication = fields.Text(string='Manager Evidence: Communication, Teamwork & Collaboration')
+    mgr_evidence_dependability = fields.Text(string='Manager Evidence: Dependability & Accountability')
+
+    self_overall_rating = fields.Float(string='Self Overall Performance Rating', digits=(16, 2))
+    mgr_overall_rating = fields.Float(string='Manager Overall Performance Rating', digits=(16, 2))
+
+    self_result_goals = fields.Text(string='Self Review: Goals and Deliverables')
+    self_proud_accomplishment = fields.Text(string='Self Review: Proud Accomplishment')
+    self_unmet_goals = fields.Text(string='Self Review: Unmet Goals and Lessons')
+    self_strengths = fields.Text(string='Self Review: Strengths')
+    self_development_areas = fields.Text(string='Self Review: Development Areas')
+    self_support_needed = fields.Text(string='Self Review: Support Needed')
+    self_teamwork = fields.Text(string='Self Review: Teamwork and Stakeholders')
+    self_role_effectiveness = fields.Text(string='Self Review: Role Effectiveness')
+    self_culture = fields.Text(string='Self Review: Organizational Culture')
+    self_additional_comments = fields.Text(string='Self Review: Additional Comments')
+    self_signature = fields.Char(string='Employee Signature / Name')
+    self_signature_date = fields.Date(string='Employee Signature Date')
+    reviewer_signature = fields.Char(string='Reviewer Signature / Name')
+
+    mgr_evaluation_summary = fields.Text(string='Manager Evaluation')
+    mgr_additional_comments = fields.Text(string='Manager Additional Comments')
+    mgr_agreed_goals = fields.Text(string='Goals Agreed by Employee and Manager')
+    mgr_employee_signature = fields.Char(string='Employee Signature / Name')
+    mgr_employee_signature_date = fields.Date(string='Employee Signature Date')
+    mgr_signature = fields.Char(string='Manager Signature / Name')
+    mgr_signature_date = fields.Date(string='Manager Signature Date')
+    review_verified = fields.Boolean(string='Review Discussed with Employee')
+
+    @api.depends('manager_ids', 'manager_ids.name')
+    def _compute_manager_name_display(self):
+        for appraisal in self:
+            appraisal.manager_name_display = ', '.join(appraisal.manager_ids.mapped('name'))
+
+    # Additional benefits and role documents captured during the appraisal.
+    benefit_insurance = fields.Text(string='Insurance', groups='hr.group_hr_user')
+    benefit_housing = fields.Text(string='Housing', groups='hr.group_hr_user')
+    benefit_vehicle = fields.Text(string='Vehicle', groups='hr.group_hr_user')
+    benefit_commission = fields.Text(string='Commission', groups='hr.group_hr_user')
+    benefit_other = fields.Text(string='Other Benefits', groups='hr.group_hr_user')
+
+    tor_old = fields.Html(string='Current TOR', groups='hr.group_hr_user')
+    tor_new = fields.Html(string='Proposed TOR', groups='hr.group_hr_user')
+    kpi_old = fields.Html(string='Current KPI', groups='hr.group_hr_user')
+    kpi_new = fields.Html(string='Proposed KPI', groups='hr.group_hr_user')
+
+    bank_information = fields.Text(string='Bank Information', groups='hr.group_hr_user')
+    guarantor_information = fields.Text(string='Guarantor', groups='hr.group_hr_user')
+    emergency_contact_information = fields.Text(string='Emergency Contact', groups='hr.group_hr_user')
+
     currency_id = fields.Many2one(
         'res.currency',
         string='Currency',
@@ -104,6 +325,35 @@ class HrAppraisal(models.Model):
         store=True,
         readonly=True
     )
+
+    @api.constrains(
+        'self_rating_planning', 'self_rating_reporting', 'self_rating_delivery',
+        'self_rating_problem_solving', 'self_rating_knowledge', 'self_rating_quality',
+        'self_rating_attendance', 'self_rating_initiative', 'self_rating_communication',
+        'self_rating_dependability', 'mgr_rating_planning', 'mgr_rating_reporting',
+        'mgr_rating_delivery', 'mgr_rating_problem_solving', 'mgr_rating_knowledge',
+        'mgr_rating_quality', 'mgr_rating_attendance', 'mgr_rating_initiative',
+        'mgr_rating_communication', 'mgr_rating_dependability',
+        'self_overall_rating', 'mgr_overall_rating',
+    )
+    def _check_structured_appraisal_ratings(self):
+        for appraisal in self:
+            for field_name in self._structured_rating_fields() + ('self_overall_rating', 'mgr_overall_rating'):
+                score = appraisal[field_name]
+                if score and not 1 <= score <= 5:
+                    raise ValidationError(_('Performance ratings must be between 1 and 5.'))
+
+    @api.model
+    def _structured_rating_fields(self):
+        return (
+            'self_rating_planning', 'self_rating_reporting', 'self_rating_delivery',
+            'self_rating_problem_solving', 'self_rating_knowledge', 'self_rating_quality',
+            'self_rating_attendance', 'self_rating_initiative', 'self_rating_communication',
+            'self_rating_dependability', 'mgr_rating_planning', 'mgr_rating_reporting',
+            'mgr_rating_delivery', 'mgr_rating_problem_solving', 'mgr_rating_knowledge',
+            'mgr_rating_quality', 'mgr_rating_attendance', 'mgr_rating_initiative',
+            'mgr_rating_communication', 'mgr_rating_dependability',
+        )
 
     # --- REQUIREMENT 7: EMPLOYEE TRAINING ATTENDANCE ---
     training_attendance_ids = fields.Many2many(
@@ -191,7 +441,7 @@ class HrAppraisal(models.Model):
     def _get_appraisal_pdf_report(self):
         """Find this module's report IDs using the technical name active in this database."""
         model_data = self.env['ir.model.data'].sudo()
-        module_name = __package__.split('.', 1)[0]
+        module_name = __package__.split('.')[-2]
         template_xmlid = model_data.search([
             ('module', '=', module_name),
             ('name', '=', 'report_appraisal_document'),
@@ -213,6 +463,33 @@ class HrAppraisal(models.Model):
         if report.report_name != report_name or report.report_file != report_name:
             report.sudo().write({'report_name': report_name, 'report_file': report_name})
         return report
+
+    @api.model
+    def _configure_appraisal_print_reports(self):
+        """Keep one appraisal Print-menu action and use the full custom appraisal form."""
+        module_name = __package__.split('.')[-2]
+        report_name = f'{module_name}.report_appraisal_document'
+
+        canonical_report = self.env.ref(
+            'hr_appraisal_pdf.action_report_hr_appraisal', raise_if_not_found=False
+        )
+        if canonical_report and canonical_report.model == 'hr.appraisal':
+            canonical_report.write({
+                'name': 'Appraisal PDF',
+                'report_name': report_name,
+                'report_file': report_name,
+            })
+            if not canonical_report.binding_model_id:
+                canonical_report.write({
+                    'binding_model_id': self.env.ref('hr_appraisal.model_hr_appraisal').id,
+                    'binding_type': 'report',
+                })
+
+        duplicate_reports = self.env['ir.actions.report'].search([
+            ('model', '=', 'hr.appraisal'),
+            ('name', '=', 'Employee Appraisal Report'),
+        ])
+        duplicate_reports.unlink_action()
 
     def _sync_suggested_training_goals(self):
         """Create or refresh employee Goals from training suggestions when finalized."""
@@ -311,16 +588,46 @@ class HrAppraisal(models.Model):
 
         return len(found_criteria), ratings
 
-    @api.depends('employee_feedback')
+    @api.depends(
+        'employee_feedback',
+        'self_rating_planning', 'self_rating_reporting', 'self_rating_delivery',
+        'self_rating_problem_solving', 'self_rating_knowledge', 'self_rating_quality',
+        'self_rating_attendance', 'self_rating_initiative', 'self_rating_communication',
+        'self_rating_dependability',
+    )
     def _compute_self_overall_performance(self):
         for rec in self:
-            _, ratings = self._extract_feedback_ratings(rec.employee_feedback)
+            ratings = [
+                rec[field_name] for field_name in (
+                    'self_rating_planning', 'self_rating_reporting', 'self_rating_delivery',
+                    'self_rating_problem_solving', 'self_rating_knowledge', 'self_rating_quality',
+                    'self_rating_attendance', 'self_rating_initiative', 'self_rating_communication',
+                    'self_rating_dependability',
+                ) if rec[field_name] > 0
+            ]
+            if not ratings:
+                _, ratings = self._extract_feedback_ratings(rec.employee_feedback)
             rec.self_overall_performance = sum(ratings) / len(ratings) if ratings else 0.0
 
-    @api.depends('manager_feedback')
+    @api.depends(
+        'manager_feedback',
+        'mgr_rating_planning', 'mgr_rating_reporting', 'mgr_rating_delivery',
+        'mgr_rating_problem_solving', 'mgr_rating_knowledge', 'mgr_rating_quality',
+        'mgr_rating_attendance', 'mgr_rating_initiative', 'mgr_rating_communication',
+        'mgr_rating_dependability',
+    )
     def _compute_mgr_overall_performance(self):
         for rec in self:
-            _, ratings = self._extract_feedback_ratings(rec.manager_feedback)
+            ratings = [
+                rec[field_name] for field_name in (
+                    'mgr_rating_planning', 'mgr_rating_reporting', 'mgr_rating_delivery',
+                    'mgr_rating_problem_solving', 'mgr_rating_knowledge', 'mgr_rating_quality',
+                    'mgr_rating_attendance', 'mgr_rating_initiative', 'mgr_rating_communication',
+                    'mgr_rating_dependability',
+                ) if rec[field_name] > 0
+            ]
+            if not ratings:
+                _, ratings = self._extract_feedback_ratings(rec.manager_feedback)
             rec.mgr_overall_performance = sum(ratings) / len(ratings) if ratings else 0.0
 
     @api.depends(

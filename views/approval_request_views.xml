@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="approval_request_view_form_per_diem" model="ir.ui.view">
+        <field name="name">approval.request.form.per.diem</field>
+        <field name="model">approval.request</field>
+        <field name="inherit_id" ref="approvals.approval_request_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='active']" position="after">
+                <field name="is_per_diem_request" invisible="1"/>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Per Diem Settlement" name="per_diem_settlement" invisible="not is_per_diem_request">
+                    <group>
+                        <group string="Employee and Trip Information">
+                            <field name="perdiem_employee_id" readonly="request_status != 'new'"/>
+                            <field name="place_visited" readonly="request_status != 'new'"/>
+                            <field name="accounting_year_end" readonly="request_status != 'new'"/>
+                            <field name="perdiem_currency_id" readonly="request_status != 'new'"/>
+                        </group>
+                        <group string="Travel Dates">
+                            <field name="departure_date" readonly="request_status != 'new'"/>
+                            <field name="return_date" readonly="request_status != 'new'"/>
+                        </group>
+                    </group>
+
+                    <group string="Advances">
+                        <group>
+                            <field name="advance_company_amount" readonly="request_status != 'new'"/>
+                            <field name="advance_company_amount_2" readonly="request_status != 'new'"/>
+                        </group>
+                        <group>
+                            <field name="advance_other_amount" readonly="request_status != 'new'"/>
+                        </group>
+                    </group>
+
+                    <group string="Per Diem">
+                        <group>
+                            <field name="perdiem_days" readonly="request_status != 'new'"/>
+                            <field name="perdiem_per_day" readonly="request_status != 'new'"/>
+                        </group>
+                        <group>
+                            <field name="perdiem_total" readonly="1"/>
+                            <div class="text-muted" colspan="2">
+                                Total Per Diem Amount is calculated as Number of Days multiplied by Per Diem per Day.
+                            </div>
+                        </group>
+                    </group>
+
+                    <group string="Other Travel Expenses">
+                        <group string="Hotel Room Consumption">
+                            <field name="hotel_amount" readonly="request_status != 'new'"/>
+                        </group>
+                        <group string="Additional Payment">
+                            <field name="additional_payment_amount" readonly="request_status != 'new'"/>
+                        </group>
+                        <group string="Air / Bus / Train Ticket">
+                            <field name="travel_ticket_amount" readonly="request_status != 'new'"/>
+                        </group>
+                    </group>
+
+                    <group string="Settlement Totals (as shown on the supplied form)">
+                        <group>
+                            <field name="total_perdiem_travel" readonly="request_status != 'new'"/>
+                            <div class="text-muted" colspan="2">
+                                Total Per Diem and Traveling = Total Per Diem Amount + Other Travel Expenses.
+                            </div>
+                        </group>
+                        <group>
+                            <field name="total_recoverable_travel" readonly="request_status != 'new'"/>
+                            <field name="balance_due_orbit" readonly="request_status != 'new'"/>
+                            <div class="text-muted" colspan="2">
+                                Total Recoverable Traveling Expenses = Total Per Diem and Traveling + Ticket Costs.
+                                Balance Due to ORBIT follows the supplied form: Company Advance − Total Per Diem and Traveling.
+                            </div>
+                        </group>
+                    </group>
+
+                    <group string="Acknowledgement">
+                        <field name="employee_acknowledgement" readonly="request_status != 'new'"/>
+                        <div class="text-muted" colspan="2">
+                            Approver names, decisions, and approval dates are recorded in the standard Approvers section below.
+                        </div>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>
