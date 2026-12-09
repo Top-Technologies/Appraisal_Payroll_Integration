@@ -469,6 +469,9 @@ class HrAppraisal(models.Model):
         """Keep one appraisal Print-menu action and use the full custom appraisal form."""
         module_name = __package__.split('.')[-2]
         report_name = f'{module_name}.report_appraisal_document'
+        local_report = self.env.ref(
+            f'{module_name}.action_report_hr_appraisal', raise_if_not_found=False
+        )
 
         canonical_report = self.env.ref(
             'hr_appraisal_pdf.action_report_hr_appraisal', raise_if_not_found=False
@@ -484,6 +487,16 @@ class HrAppraisal(models.Model):
                     'binding_model_id': self.env.ref('hr_appraisal.model_hr_appraisal').id,
                     'binding_type': 'report',
                 })
+            if local_report:
+                local_report.unlink_action()
+        elif local_report:
+            local_report.write({
+                'name': 'Appraisal PDF',
+                'report_name': report_name,
+                'report_file': report_name,
+                'binding_model_id': self.env.ref('hr_appraisal.model_hr_appraisal').id,
+                'binding_type': 'report',
+            })
 
         duplicate_reports = self.env['ir.actions.report'].search([
             ('model', '=', 'hr.appraisal'),
