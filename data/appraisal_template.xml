@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+        <record id="appraisal_template_orbit_html" model="hr.appraisal.template">
+            <field name="description">Orbit Appraisal</field>
+            <field name="company_id" eval="False"/>
+            <field name="appraisal_employee_feedback_template" type="html">
+                <p>Complete the Orbit employee self-evaluation form in the Appraisal tab.</p>
+            </field>
+            <field name="appraisal_manager_feedback_template" type="html">
+                <p>Complete the Orbit manager evaluation form in the Appraisal tab.</p>
+            </field>
+        </record>
+    </data>
+</odoo>

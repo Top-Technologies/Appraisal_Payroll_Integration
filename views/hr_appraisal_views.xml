@@ -6,6 +6,11 @@
         <field name="inherit_id" ref="hr_appraisal.view_hr_appraisal_form"/>
         <field name="arch" type="xml">
 
+            <xpath expr="//header" position="inside">
+                <field name="has_external_appraisal_pdf" invisible="1"/>
+                <button name="action_print_appraisal_pdf" string="Print PDF" type="object" invisible="has_external_appraisal_pdf"/>
+            </xpath>
+
             <xpath expr="//div[contains(@class, 'oe_title')]/h1/field[@name='employee_id']" position="after">
                 <span class="text-muted fs-5 ms-3" invisible="not employment_start_date">
                     Start date: <field name="employment_start_date" nolabel="1" readonly="1"/>
@@ -24,7 +29,8 @@
             <!-- Rebuild the standard feedback area as two branded, scrollable feedback panels.
                  Ratings, evidence and written answers bind directly to appraisal fields. -->
             <xpath expr="//div[contains(@class, 'o_appraisal_both_feedback')]" position="replace">
-                <div class="o_orbit_review_form container-fluid px-2">
+                <field name="uses_orbit_html_template" invisible="1"/>
+                <div class="o_orbit_review_form container-fluid px-2" invisible="not uses_orbit_html_template">
                     <div class="o_appraisal_both_feedback d-flex flex-column flex-md-row flex-wrap align-items-stretch">
 
                     <section class="o_appraisal_feedback col-12 col-md-6 border rounded p-3" invisible="not can_see_employee_publish and not employee_feedback_published">
@@ -161,6 +167,50 @@
                         </group>
                         </div>
                     </section>
+                    </div>
+                </div>
+                <div class="o_appraisal_both_feedback d-flex flex-column flex-md-row flex-wrap align-items-stretch" style="min-height: 20rem" invisible="uses_orbit_html_template">
+                    <div class="o_appraisal_feedback col-12 col-md-6">
+                        <div class="row">
+                            <div class="o_appraisal_feedback_title col-12 d-flex justify-content-between">
+                                <h3>Employee's Feedback</h3>
+                                <div class="h-100" invisible="state != '2_pending'">
+                                    <strong class="text-info" invisible="employee_feedback_published">Private</strong>
+                                    <span invisible="not employee_feedback_published">Private</span>
+                                    <field name="employee_feedback_published" nolabel="1" widget="boolean_toggle_confirm" invisible="state == '1_new' and uid == employee_user_id" class="ms-2 me-0"/>
+                                    <span invisible="employee_feedback_published">Shared to Appraisers</span>
+                                    <strong class="text-success" invisible="not employee_feedback_published">Shared to Appraisers</strong>
+                                </div>
+                            </div>
+                            <div class="col-12 o_appraisal_input scrollable-section position-relative o_height">
+                                <span class="o_appraisal_overlay o_highlight" invisible="can_see_employee_publish or employee_feedback_published or not employee_feedback_template">
+                                    <div>Self Assessment will show here</div><div>once published</div>
+                                </span>
+                                <field name="accessible_employee_feedback" class="o_appraisal_template h-100 overflow-auto" nolabel="1" invisible="not employee_feedback_published and not can_see_employee_publish" readonly="state not in ['1_new', '2_pending'] or not can_see_employee_publish"/>
+                                <field name="employee_feedback_template" class="o_appraisal_blur" invisible="employee_feedback_published or can_see_employee_publish"/>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="o_appraisal_feedback o_appraisal_manager_feedback col-12 col-md-6">
+                        <div class="row">
+                            <div class="o_appraisal_feedback_title col-12 d-flex justify-content-between">
+                                <h3>Manager's Feedback</h3>
+                                <div class="h-100" invisible="state != '2_pending' or not can_see_manager_publish">
+                                    <strong class="text-info" invisible="manager_feedback_published">Private</strong>
+                                    <span invisible="not manager_feedback_published">Private</span>
+                                    <field name="manager_feedback_published" nolabel="1" widget="boolean_toggle" class="ms-2 me-0" invisible="not can_see_manager_publish"/>
+                                    <span invisible="manager_feedback_published">Shared to Employee</span>
+                                    <strong class="text-success" invisible="not manager_feedback_published">Shared to Employee</strong>
+                                </div>
+                            </div>
+                            <div class="col-12 o_appraisal_input scrollable-section position-relative o_height">
+                                <span class="o_appraisal_overlay" invisible="can_see_manager_publish or manager_feedback_published or not manager_feedback_template">
+                                    <div>Manager Assessment will show here</div><div>once published</div>
+                                </span>
+                                <field name="accessible_manager_feedback" class="o_appraisal_template h-100 overflow-auto" nolabel="1" invisible="not manager_feedback_published and not can_see_manager_publish" readonly="not can_see_manager_publish or state not in ['1_new', '2_pending']"/>
+                                <field name="manager_feedback_template" class="o_appraisal_blur" invisible="manager_feedback_published or can_see_manager_publish"/>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </xpath>

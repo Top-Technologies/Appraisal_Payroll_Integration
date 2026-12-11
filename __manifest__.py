@@ -1,12 +1,13 @@
 {
     'name': 'Appraisal Payroll Integration',
-    'version': '2.0.0',
+    'version': '2.4.0',
     'category': 'Human Resources',
     'summary': 'Integrates appraisal payroll, training, ratings, and PDF reporting',
     'depends': ['hr_appraisal', 'hr_payroll', 'hr_skills', 'hr_maintenance', 'approvals'],
     'data': [
         'security/ir.model.access.csv',
         'data/approval_category.xml',
+        'data/appraisal_template.xml',
         'views/hr_appraisal_views.xml',
         'views/approval_request_views.xml',
         'reports/hr_appraisal_print_template.xml',

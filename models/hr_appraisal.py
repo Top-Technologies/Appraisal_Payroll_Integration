@@ -118,7 +118,13 @@ class ApprovalRequestPerDiem(models.Model):
             raise_if_not_found=False,
         )
         for request in self:
-            request.is_per_diem_request = bool(category and request.category_id == category)
+            request.is_per_diem_request = bool(
+                request.category_id
+                and (
+                    request.category_id == category
+                    or (request.category_id.name or '').strip().casefold() == 'per diem request'
+                )
+            )
 
     @api.depends('perdiem_days', 'perdiem_per_day')
     def _compute_perdiem_total(self):
@@ -232,6 +238,14 @@ class HrAppraisal(models.Model):
         string='Manager / Reviewer',
         compute='_compute_manager_name_display',
     )
+    uses_orbit_html_template = fields.Boolean(
+        string='Uses Orbit HTML Appraisal',
+        compute='_compute_uses_orbit_html_template',
+    )
+    has_external_appraisal_pdf = fields.Boolean(
+        string='External Appraisal PDF Available',
+        compute='_compute_has_external_appraisal_pdf',
+    )
     review_period_start = fields.Date(string='Review Period Start')
     review_period_end = fields.Date(string='Review Period End')
     review_date = fields.Date(string='Review Date', default=fields.Date.context_today)
@@ -288,6 +302,24 @@ class HrAppraisal(models.Model):
     def _compute_manager_name_display(self):
         for appraisal in self:
             appraisal.manager_name_display = ', '.join(appraisal.manager_ids.mapped('name'))
+
+    @api.depends('appraisal_template_id', 'appraisal_template_id.description')
+    def _compute_uses_orbit_html_template(self):
+        for appraisal in self:
+            appraisal.uses_orbit_html_template = bool(
+                appraisal.appraisal_template_id
+                and (appraisal.appraisal_template_id.description or '').strip().casefold()
+                == 'orbit appraisal'
+            )
+
+    @api.depends_context('uid')
+    def _compute_has_external_appraisal_pdf(self):
+        installed = bool(self.env['ir.module.module'].sudo().search_count([
+            ('name', '=', 'hr_appraisal_pdf'),
+            ('state', '=', 'installed'),
+        ]))
+        for appraisal in self:
+            appraisal.has_external_appraisal_pdf = installed
 
     # Additional benefits and role documents captured during the appraisal.
     benefit_insurance = fields.Text(string='Insurance', groups='hr.group_hr_user')
