@@ -161,7 +161,7 @@ class ApprovalRequestPerDiem(models.Model):
         'res.currency', string='Currency', default=lambda self: self.env.company.currency_id,
         tracking=True,
     )
-    perdiem_days = fields.Float(string='Number of Days', tracking=True)
+    perdiem_days = fields.Float(string='Number of Days', compute='_compute_perdiem_days', store=True, tracking=True)
     perdiem_per_day = fields.Monetary(
         string='Per Diem per Day', currency_field='perdiem_currency_id', tracking=True,
     )
@@ -194,12 +194,15 @@ class ApprovalRequestPerDiem(models.Model):
     # currency is selected per request and is shared by every monetary field.
     total_perdiem_travel = fields.Monetary(
         string='Total Per Diem and Traveling', currency_field='perdiem_currency_id', tracking=True,
+        compute='_compute_perdiem_settlement_totals', store=True,
     )
     total_recoverable_travel = fields.Monetary(
         string='Total Recoverable Traveling Expenses', currency_field='perdiem_currency_id', tracking=True,
+        compute='_compute_perdiem_settlement_totals', store=True,
     )
     balance_due_orbit = fields.Monetary(
         string='Balance Due to ORBIT', currency_field='perdiem_currency_id', tracking=True,
+        compute='_compute_perdiem_settlement_totals', store=True,
     )
     employee_acknowledgement = fields.Boolean(string='Employee Acknowledgement', tracking=True)
 
@@ -229,6 +232,25 @@ class ApprovalRequestPerDiem(models.Model):
     def _compute_perdiem_total(self):
         for request in self:
             request.perdiem_total = request.perdiem_days * request.perdiem_per_day
+
+    @api.depends('departure_date', 'return_date')
+    def _compute_perdiem_days(self):
+        for request in self:
+            request.perdiem_days = (
+                (request.return_date - request.departure_date).days
+                if request.departure_date and request.return_date else 0.0
+            )
+
+    @api.depends(
+        'perdiem_total', 'hotel_amount', 'additional_payment_amount',
+        'travel_ticket_amount', 'advance_company_amount', 'advance_company_amount_2',
+    )
+    def _compute_perdiem_settlement_totals(self):
+        for request in self:
+            total = request.perdiem_total + request.hotel_amount + request.additional_payment_amount
+            request.total_perdiem_travel = total
+            request.total_recoverable_travel = total + request.travel_ticket_amount
+            request.balance_due_orbit = request.advance_company_amount + request.advance_company_amount_2 - total
 
     @api.onchange('request_owner_id')
     def _onchange_perdiem_request_owner(self):
@@ -319,7 +341,10 @@ class HrAppraisal(models.Model):
     non_taxable_transport_allowance_kp = fields.Monetary(string='Non-Taxable Transport Allowance KP', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
 
     # Totals & Deductions (Read-only)
-    gross_salary_kp = fields.Monetary(string='Gross Salary', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
+    gross_salary_kp = fields.Monetary(
+        string='Gross Salary', currency_field='currency_id',
+        compute='_compute_employee_gross_salary', compute_sudo=True, readonly=True,
+    )
     taxable_salary_kp = fields.Monetary(string='Taxable Salary KP', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
     income_tax_kp = fields.Monetary(string='Income Tax KP', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
     loan_advance_kp = fields.Monetary(string='Loan Advance KP', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
@@ -508,6 +533,16 @@ class HrAppraisal(models.Model):
             appraisal.employee_current_tor_count = int(bool(appraisal.employee_id.current_tor))
             appraisal.employee_current_kpi_count = int(bool(appraisal.employee_id.current_kpi))
 
+    @api.depends('employee_id')
+    def _compute_employee_gross_salary(self):
+        for appraisal in self:
+            employee = appraisal.employee_id.sudo()
+            appraisal.gross_salary_kp = (
+                employee['x_studio_gross_salary']
+                if employee and 'x_studio_gross_salary' in employee._fields
+                else 0.0
+            )
+
     def _open_employee_current_document(self, document_type, title):
         self.ensure_one()
         if not self.employee_id:
@@ -649,9 +684,15 @@ class HrAppraisal(models.Model):
         for appraisal in self:
             employee = appraisal.employee_id.sudo()
             version = employee.current_version_id
-            approved_wage = appraisal.proposed_gross_salary_kp or appraisal.proposed_basic_salary_kp
-            if version and approved_wage > 0:
-                version.sudo().write({'wage': approved_wage})
+            if version and appraisal.proposed_basic_salary_kp > 0:
+                version.sudo().write({'wage': appraisal.proposed_basic_salary_kp})
+            if appraisal.proposed_gross_salary_kp > 0 and 'x_studio_gross_salary' in employee._fields:
+                employee.write({'x_studio_gross_salary': appraisal.proposed_gross_salary_kp})
+            elif appraisal.proposed_gross_salary_kp > 0:
+                employee.message_post(body=_(
+                    "Proposed gross salary was not applied because the employee field "
+                    "x_studio_gross_salary is not installed in this database."
+                ))
             if appraisal.tor_new:
                 employee.write({'current_tor': appraisal.tor_new})
             if appraisal.kpi_new:
@@ -922,8 +963,6 @@ class HrAppraisal(models.Model):
             'trannontax': 'non_taxable_transport_allowance_kp',
             'nontaxabletransport': 'non_taxable_transport_allowance_kp',
             'nontaxabletransportallowance': 'non_taxable_transport_allowance_kp',
-            'gross': 'gross_salary_kp',
-            'grosssalary': 'gross_salary_kp',
             'taxable': 'taxable_salary_kp',
             'taxablesalary': 'taxable_salary_kp',
             'tax': 'income_tax_kp',

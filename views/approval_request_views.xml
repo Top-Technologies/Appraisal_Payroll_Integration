@@ -35,7 +35,7 @@
 
                     <group string="Per Diem">
                         <group>
-                            <field name="perdiem_days" readonly="request_status != 'new'"/>
+                            <field name="perdiem_days" readonly="1"/>
                             <field name="perdiem_per_day" readonly="request_status != 'new'"/>
                         </group>
                         <group>
@@ -60,14 +60,14 @@
 
                     <group string="Settlement Totals (as shown on the supplied form)">
                         <group>
-                            <field name="total_perdiem_travel" readonly="request_status != 'new'"/>
+                            <field name="total_perdiem_travel" readonly="1"/>
                             <div class="text-muted" colspan="2">
                                 Total Per Diem and Traveling = Total Per Diem Amount + Other Travel Expenses.
                             </div>
                         </group>
                         <group>
-                            <field name="total_recoverable_travel" readonly="request_status != 'new'"/>
-                            <field name="balance_due_orbit" readonly="request_status != 'new'"/>
+                            <field name="total_recoverable_travel" readonly="1"/>
+                            <field name="balance_due_orbit" readonly="1"/>
                             <div class="text-muted" colspan="2">
                                 Total Recoverable Traveling Expenses = Total Per Diem and Traveling + Ticket Costs.
                                 Balance Due to ORBIT follows the supplied form: Company Advance − Total Per Diem and Traveling.
