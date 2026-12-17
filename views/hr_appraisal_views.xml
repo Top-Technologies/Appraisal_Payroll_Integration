@@ -9,6 +9,7 @@
             <xpath expr="//header" position="inside">
                 <field name="has_external_appraisal_pdf" invisible="1"/>
                 <button name="action_print_appraisal_pdf" string="Print PDF" type="object" invisible="has_external_appraisal_pdf"/>
+                <button name="action_apply_approved_payroll" string="Apply Approved Salary" type="object" groups="hr.group_hr_user" invisible="state != '3_done' or (proposed_gross_salary_kp &lt;= 0 and proposed_basic_salary_kp &lt;= 0)" confirm="Apply this appraisal's proposed salary to the employee's current payroll wage?"/>
             </xpath>
 
             <xpath expr="//div[contains(@class, 'oe_title')]/h1/field[@name='employee_id']" position="after">
@@ -22,6 +23,24 @@
                     <div class="o_field_widget o_stat_info">
                         <span class="o_stat_value"><field name="employee_equipment_count"/></span>
                         <span class="o_stat_text">Equipment</span>
+                    </div>
+                </button>
+            </xpath>
+
+            <xpath expr="//button[@name='action_open_goals']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//button[@name='action_open_goals']" position="after">
+                <button class="oe_stat_button" name="action_open_current_kpi" icon="fa-bullseye" type="object" groups="hr.group_hr_user" invisible="not employee_id">
+                    <div class="o_field_widget o_stat_info">
+                        <span class="o_stat_value"><field name="employee_current_kpi_count"/></span>
+                        <span class="o_stat_text">Current KPI</span>
+                    </div>
+                </button>
+                <button class="oe_stat_button" name="action_open_current_tor" icon="fa-file-text-o" type="object" groups="hr.group_hr_user" invisible="not employee_id">
+                    <div class="o_field_widget o_stat_info">
+                        <span class="o_stat_value"><field name="employee_current_tor_count"/></span>
+                        <span class="o_stat_text">Current TOR</span>
                     </div>
                 </button>
             </xpath>
@@ -233,6 +252,7 @@
                             <field name="taxable_transport_allowance_kp"/>
                             <field name="non_taxable_transport_allowance_kp"/>
                             <field name="taxable_salary_kp"/>
+                            <field name="gross_salary_kp"/>
                             <field name="income_tax_kp"/>
                             <field name="loan_advance_kp"/>
                             <field name="employee_pension_7_kp"/>
@@ -242,6 +262,7 @@
                         <group string="Proposed Adjustments &amp; New Package">
                             <field name="proposed_job_id"/>
                             <field name="proposed_basic_salary_kp"/>
+                            <field name="proposed_gross_salary_kp"/>
                             <field name="proposed_fuel_allowance_kp"/>
                             <field name="proposed_house_allowance_kp"/>
                             <field name="proposed_mobile_allowance_kp"/>
@@ -274,13 +295,36 @@
                 </page>
 
                 <page string="Benefits" name="benefits" groups="hr.group_hr_user">
-                    <group>
-                        <group string="Benefits">
-                            <field name="benefit_insurance" placeholder="Coverage, provider, or policy details"/>
-                            <field name="benefit_housing" placeholder="Housing arrangement or allowance details"/>
-                            <field name="benefit_vehicle" placeholder="Vehicle or transport benefit details"/>
-                            <field name="benefit_commission" placeholder="Commission arrangement"/>
-                            <field name="benefit_other" placeholder="Other benefits"/>
+                    <group string="Benefits" col="2">
+                        <group string="Life Insurance" col="6">
+                            <field name="benefit_life_insurance" colspan="6"/>
+                            <field name="benefit_life_insurance_monthly"/>
+                            <field name="benefit_life_insurance_annual" readonly="1"/>
+                        </group>
+                        <group string="Medical Insurance" col="6">
+                            <field name="benefit_medical_insurance" colspan="6"/>
+                            <field name="benefit_medical_insurance_monthly"/>
+                            <field name="benefit_medical_insurance_annual" readonly="1"/>
+                        </group>
+                        <group string="Housing" col="6">
+                            <field name="benefit_housing" placeholder="Housing details" colspan="6"/>
+                            <field name="benefit_housing_monthly"/>
+                            <field name="benefit_housing_annual" readonly="1"/>
+                        </group>
+                        <group string="Vehicle" col="6">
+                            <field name="benefit_vehicle" placeholder="Vehicle details" colspan="6"/>
+                            <field name="benefit_vehicle_monthly"/>
+                            <field name="benefit_vehicle_annual" readonly="1"/>
+                        </group>
+                        <group string="Commission" col="6">
+                            <field name="benefit_commission" placeholder="Commission details" colspan="6"/>
+                            <field name="benefit_commission_monthly"/>
+                            <field name="benefit_commission_annual" readonly="1"/>
+                        </group>
+                        <group string="Other" col="6">
+                            <field name="benefit_other" placeholder="Other benefit details" colspan="6"/>
+                            <field name="benefit_other_monthly"/>
+                            <field name="benefit_other_annual" readonly="1"/>
                         </group>
                     </group>
                 </page>
@@ -288,11 +332,9 @@
                 <page string="TOR / KPI" name="tor_kpi" groups="hr.group_hr_user">
                     <group>
                         <group string="Terms of Reference">
-                            <field name="tor_old"/>
                             <field name="tor_new"/>
                         </group>
                         <group string="Key Performance Indicators">
-                            <field name="kpi_old"/>
                             <field name="kpi_new"/>
                         </group>
                     </group>
@@ -301,13 +343,14 @@
                 <page string="General" name="general_information" groups="hr.group_hr_user">
                     <group>
                         <group string="Bank Information">
-                            <field name="bank_information" placeholder="Bank and account details"/>
+                            <field name="employee_bank_account_ids" widget="many2many_tags" readonly="1"/>
                         </group>
                         <group string="Guarantor">
-                            <field name="guarantor_information" placeholder="Guarantor name and contact details"/>
+                            <field name="employee_guarantor" readonly="1"/>
                         </group>
                         <group string="Emergency Contact">
-                            <field name="emergency_contact_information" placeholder="Name, relationship, and contact details"/>
+                            <field name="employee_emergency_contact" readonly="1"/>
+                            <field name="employee_emergency_phone" readonly="1"/>
                         </group>
                     </group>
                 </page>

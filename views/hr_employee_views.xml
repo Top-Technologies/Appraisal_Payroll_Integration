@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_hr_appraisal_employee_document_form" model="ir.ui.view">
+        <field name="name">hr.appraisal.employee.document.form</field>
+        <field name="model">hr.appraisal.employee.document</field>
+        <field name="arch" type="xml">
+            <form string="Current Employee Document">
+                <sheet>
+                    <group><field name="employee_id"/><field name="document_type"/></group>
+                    <field name="document_html" nolabel="1" widget="html"/>
+                </sheet>
+                <footer>
+                    <button name="action_save_document" string="Save" type="object" class="oe_highlight"/>
+                    <button string="Close" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_hr_employee_form_inherit_role_documents" model="ir.ui.view">
+        <field name="name">hr.employee.form.inherit.role.documents</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Role Documents" name="role_documents" groups="hr.group_hr_user">
+                    <group>
+                        <group string="Guarantor">
+                            <field name="guarantor" placeholder="Guarantor name and contact details"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Current Terms of Reference">
+                            <field name="current_tor" nolabel="1" colspan="2"/>
+                        </group>
+                        <group string="Current Key Performance Indicators">
+                            <field name="current_kpi" nolabel="1" colspan="2"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

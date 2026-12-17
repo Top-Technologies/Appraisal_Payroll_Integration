@@ -5,6 +5,55 @@ from odoo import models, fields, api, _
 from odoo.exceptions import ValidationError
 
 
+# The supplied TOR document is the default role-document template requested
+# for employees. The KPI section is kept separately for the KPI smart button.
+_ORBIT_TOR_TEMPLATE = '''<h2><strong>Field Application Specialist Job Description</strong></h2>
+<p><strong>About us:- Orbit Health Solutions PLC is a firm registered in Ethiopia and located in Addis Ababa. The company is engaged in trading of diversified product lines of Medical and pharmaceutical products as well as other business lines.</strong></p>
+<h3><strong>Job Summary</strong></h3>
+<p>A Life Sciences Field Application Specialist provides scientific and technical support to customers using life science products in the field, assisting with product installations, training, and troubleshooting. Act as a bridge between the company and its customers, ensuring product adoption and maximizing customer satisfaction</p>
+<p>The Life Science Medical Equipment Application Specialist plays a pivotal role in bridging technical expertise with business development by driving the conversion of equipment sales into tailored service agreements. This role ensures customers maximize the value of their investments through proactive technical support, training, and strategic service solutions. The specialist will collaborate with sales and service teams to enhance customer retention, satisfaction, and recurring revenue.</p>
+<h3><strong>Key Responsibilities:</strong></h3>
+<h4><strong>Business Development Collaboration:</strong></h4>
+<ul><li>Partner with the sales team to identify upsell/cross-sell opportunities during pre- and post-sale phases.</li>
+<li>Train the sales team with equipment function, how it works and how it benefits the customer business and what are the basic differences from competitors products.</li>
+<li>Provide post-sale technical assistance, including installation, troubleshooting, and software/hardware optimization.</li>
+<li>Conduct on-site or virtual training to ensure proper equipment utilization.</li>
+<li>Demonstrate ROI of service agreements through data-driven insights (e.g., reduced downtime, regulatory compliance).</li></ul>
+<h4><strong>Service Agreement Conversion:</strong></h4>
+<ul><li>Turn the identified equipment purchasers into long-term service contracts (preventive maintenance, calibration, repairs), you need to convert most of them in to service agreement with orbit. And you need to come with strategic plan and monthly, quarterly, biyearly and yearly targets.</li>
+<li>Advices the management and the service team to Customize service agreements to align with customer operational needs, emphasizing cost efficiency, compliance, and minimized downtime.</li></ul>
+<h4><strong>Technical &amp; Customer Support:</strong></h4>
+<p>provide technical guidance to healthcare professionals, train on equipment usage, and offer solutions to address customer needs. You need also play a crucial role in understanding customer requirements and translating them into suitable product solutions. In order to be capable of giving technical supports for the customers you need to make your self up to date with the new technologies of Thermofisher scientific products and have better understanding on the competitors’ product. Always ready to give immediate solution for any application failure happen with in our machines.</p>
+<h4><strong>Customer Relationship Management:</strong></h4>
+<ul><li>Perform needs assessments to recommend service tiers (Basic, Premium, On-Demand).</li><li>Maintain strong post-sale relationships to foster loyalty and repeat business.</li></ul>
+<h4><strong>Documentation &amp; Compliance:</strong></h4>
+<ul><li>Prepare service proposals, contracts, and reports.</li><li>Ensure adherence to industry regulations (FDA, ISO, CE).</li><li>Kept both hard copy and electronics copies of contracts and services delivered to the customer.</li><li>Track every recodes of customers services given, maintenance done and any support given to the customer.</li><li>Make all documentations ready in case of auditing.</li></ul>
+<h4><strong>Market Intelligence:</strong></h4>
+<ul><li>Stay updated on industry trends and competitor service offerings to refine strategies.</li></ul>'''
+
+_ORBIT_KPI_TEMPLATE = '''<h3><strong>Key Performance Indicators (KPIs) for your evaluation</strong></h3>
+<ul><li>Service agreement conversion rate (equipment to contract).</li>
+<li>Customer retention and satisfaction scores.</li>
+<li>Generated revenue.</li>
+<li>Level of client outreach throughout Ethiopia.</li></ul>'''
+
+_PROPOSED_TOR_TEMPLATE = '''<h2><strong>Terms of Reference</strong></h2>
+<h3><strong>Job Summary</strong></h3><p><br/></p>
+<h3><strong>Key Responsibilities</strong></h3>
+<h4><strong>Business Development Collaboration</strong></h4><p><br/></p>
+<h4><strong>Service Agreement Conversion</strong></h4><p><br/></p>
+<h4><strong>Technical &amp; Customer Support</strong></h4><p><br/></p>
+<h4><strong>Customer Relationship Management</strong></h4><p><br/></p>
+<h4><strong>Documentation &amp; Compliance</strong></h4><p><br/></p>
+<h4><strong>Market Intelligence</strong></h4><p><br/></p>'''
+
+_PROPOSED_KPI_TEMPLATE = '''<h3><strong>Key Performance Indicators (KPIs) for your evaluation</strong></h3>
+<p><strong>Service agreement conversion rate:</strong></p><p><span style="font-weight: normal;">&#160;</span></p>
+<p><strong>Customer retention and satisfaction:</strong></p><p><span style="font-weight: normal;">&#160;</span></p>
+<p><strong>Generated revenue:</strong></p><p><span style="font-weight: normal;">&#160;</span></p>
+<p><strong>Client outreach throughout Ethiopia:</strong></p><p><span style="font-weight: normal;">&#160;</span></p>'''
+
+
 class HrAppraisalTrainingLine(models.Model):
     _name = 'hr.appraisal.training.line'
     _description = 'Appraisal Completed Training Line'
@@ -27,6 +76,56 @@ class HrAppraisalTrainingGoalLine(models.Model):
     target_date = fields.Date(string='Target Date')
     goal_id = fields.Many2one('hr.appraisal.goal', string='Linked Goal', readonly=True, copy=False, ondelete='set null')
     goal_progression = fields.Selection(related='goal_id.progression', string='Goal Progress', readonly=True)
+
+
+class HrAppraisalEmployeeDocument(models.TransientModel):
+    _name = 'hr.appraisal.employee.document'
+    _description = 'Employee Current TOR or KPI'
+
+    employee_id = fields.Many2one('hr.employee', required=True, readonly=True)
+    document_type = fields.Selection([('tor', 'Current TOR'), ('kpi', 'Current KPI')], required=True, readonly=True)
+    document_html = fields.Html(compute='_compute_document_html', inverse='_inverse_document_html', readonly=False)
+
+    def action_save_document(self):
+        self.ensure_one()
+        if self.employee_id:
+            field_name = 'current_tor' if self.document_type == 'tor' else 'current_kpi'
+            self.employee_id.write({field_name: self.document_html or False})
+        return {'type': 'ir.actions.act_window_close'}
+
+    @api.depends('employee_id', 'document_type')
+    def _compute_document_html(self):
+        for wizard in self:
+            wizard.document_html = wizard.employee_id.current_tor if wizard.document_type == 'tor' else wizard.employee_id.current_kpi
+
+    def _inverse_document_html(self):
+        for wizard in self:
+            if wizard.employee_id:
+                wizard.employee_id.write({'current_tor' if wizard.document_type == 'tor' else 'current_kpi': wizard.document_html})
+
+
+class HrEmployeeRoleDocumentHistory(models.Model):
+    _name = 'hr.employee.role.document.history'
+    _description = 'Employee TOR and KPI History'
+    _order = 'effective_date desc, id desc'
+
+    employee_id = fields.Many2one('hr.employee', required=True, index=True, ondelete='cascade')
+    appraisal_id = fields.Many2one('hr.appraisal', readonly=True, ondelete='set null')
+    effective_date = fields.Date(required=True, default=fields.Date.context_today, index=True)
+    tor = fields.Html(string='Terms of Reference')
+    kpi = fields.Html(string='Key Performance Indicators')
+
+
+class HrEmployeeRoleDocumentHistory(models.Model):
+    _name = 'hr.employee.role.document.history'
+    _description = 'Employee TOR and KPI History'
+    _order = 'effective_date desc, id desc'
+
+    employee_id = fields.Many2one('hr.employee', required=True, index=True, ondelete='cascade')
+    appraisal_id = fields.Many2one('hr.appraisal', readonly=True, ondelete='set null')
+    effective_date = fields.Date(default=fields.Date.context_today, required=True, index=True)
+    tor = fields.Html(string='Terms of Reference')
+    kpi = fields.Html(string='Key Performance Indicators')
 
 
 class HrResumeLineCertificatePreview(models.Model):
@@ -162,6 +261,35 @@ class HrAppraisalGoal(models.Model):
     )
 
 
+class HrEmployee(models.Model):
+    _inherit = 'hr.employee'
+
+    guarantor = fields.Char(string='Guarantor', groups='hr.group_hr_user', tracking=True)
+    current_tor = fields.Html(
+        string='Current Terms of Reference', groups='hr.group_hr_user',
+        default=lambda self: self._orbit_default_tor(),
+    )
+    current_kpi = fields.Html(
+        string='Current Key Performance Indicators', groups='hr.group_hr_user',
+        default=lambda self: self._orbit_default_kpi(),
+    )
+
+    @api.model
+    def _orbit_default_tor(self):
+        return _ORBIT_TOR_TEMPLATE
+
+    @api.model
+    def _orbit_default_kpi(self):
+        return _ORBIT_KPI_TEMPLATE
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            vals.setdefault('current_tor', self._orbit_default_tor())
+            vals.setdefault('current_kpi', self._orbit_default_kpi())
+        return super().create(vals_list)
+
+
 class HrAppraisal(models.Model):
     _inherit = 'hr.appraisal'
 
@@ -191,6 +319,7 @@ class HrAppraisal(models.Model):
     non_taxable_transport_allowance_kp = fields.Monetary(string='Non-Taxable Transport Allowance KP', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
 
     # Totals & Deductions (Read-only)
+    gross_salary_kp = fields.Monetary(string='Gross Salary', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
     taxable_salary_kp = fields.Monetary(string='Taxable Salary KP', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
     income_tax_kp = fields.Monetary(string='Income Tax KP', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
     loan_advance_kp = fields.Monetary(string='Loan Advance KP', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
@@ -201,6 +330,7 @@ class HrAppraisal(models.Model):
     # Proposed / Adjusted Compensation Fields (Editable during Appraisal)
     proposed_job_id = fields.Many2one('hr.job', string='Proposed Position / Job')
     proposed_basic_salary_kp = fields.Monetary(string='Proposed Basic Salary KP', currency_field='currency_id')
+    proposed_gross_salary_kp = fields.Monetary(string='Proposed Gross Salary', currency_field='currency_id')
     proposed_fuel_allowance_kp = fields.Monetary(string='Proposed Fuel Allowance KP', currency_field='currency_id')
     proposed_house_allowance_kp = fields.Monetary(string='Proposed House Allowance KP', currency_field='currency_id')
     proposed_mobile_allowance_kp = fields.Monetary(string='Proposed Mobile Allowance KP', currency_field='currency_id')
@@ -322,20 +452,48 @@ class HrAppraisal(models.Model):
             appraisal.has_external_appraisal_pdf = installed
 
     # Additional benefits and role documents captured during the appraisal.
-    benefit_insurance = fields.Text(string='Insurance', groups='hr.group_hr_user')
+    benefit_life_insurance = fields.Text(string='Life Insurance', groups='hr.group_hr_user')
+    benefit_medical_insurance = fields.Text(string='Medical Insurance', groups='hr.group_hr_user')
     benefit_housing = fields.Text(string='Housing', groups='hr.group_hr_user')
     benefit_vehicle = fields.Text(string='Vehicle', groups='hr.group_hr_user')
     benefit_commission = fields.Text(string='Commission', groups='hr.group_hr_user')
     benefit_other = fields.Text(string='Other Benefits', groups='hr.group_hr_user')
+    benefit_life_insurance_monthly = fields.Monetary(string='Life Insurance Monthly Amount', currency_field='currency_id', groups='hr.group_hr_user')
+    benefit_life_insurance_annual = fields.Monetary(compute='_compute_annual_benefits', store=True, currency_field='currency_id', groups='hr.group_hr_user')
+    benefit_medical_insurance_monthly = fields.Monetary(string='Medical Insurance Monthly Amount', currency_field='currency_id', groups='hr.group_hr_user')
+    benefit_medical_insurance_annual = fields.Monetary(compute='_compute_annual_benefits', store=True, currency_field='currency_id', groups='hr.group_hr_user')
+    benefit_housing_monthly = fields.Monetary(string='Housing Monthly Amount', currency_field='currency_id', groups='hr.group_hr_user')
+    benefit_housing_annual = fields.Monetary(compute='_compute_annual_benefits', store=True, currency_field='currency_id', groups='hr.group_hr_user')
+    benefit_vehicle_monthly = fields.Monetary(string='Vehicle Monthly Amount', currency_field='currency_id', groups='hr.group_hr_user')
+    benefit_vehicle_annual = fields.Monetary(compute='_compute_annual_benefits', store=True, currency_field='currency_id', groups='hr.group_hr_user')
+    benefit_commission_monthly = fields.Monetary(string='Commission Monthly Amount', currency_field='currency_id', groups='hr.group_hr_user')
+    benefit_commission_annual = fields.Monetary(compute='_compute_annual_benefits', store=True, currency_field='currency_id', groups='hr.group_hr_user')
+    benefit_other_monthly = fields.Monetary(string='Other Benefit Monthly Amount', currency_field='currency_id', groups='hr.group_hr_user')
+    benefit_other_annual = fields.Monetary(compute='_compute_annual_benefits', store=True, currency_field='currency_id', groups='hr.group_hr_user')
+
+    @api.depends('benefit_life_insurance_monthly', 'benefit_medical_insurance_monthly', 'benefit_housing_monthly', 'benefit_vehicle_monthly', 'benefit_commission_monthly', 'benefit_other_monthly')
+    def _compute_annual_benefits(self):
+        for appraisal in self:
+            for name in ('life_insurance', 'medical_insurance', 'housing', 'vehicle', 'commission', 'other'):
+                appraisal[f'benefit_{name}_annual'] = appraisal[f'benefit_{name}_monthly'] * 12
 
     tor_old = fields.Html(string='Current TOR', groups='hr.group_hr_user')
-    tor_new = fields.Html(string='Proposed TOR', groups='hr.group_hr_user')
+    tor_new = fields.Html(string='Proposed TOR', groups='hr.group_hr_user', default=lambda self: _PROPOSED_TOR_TEMPLATE)
     kpi_old = fields.Html(string='Current KPI', groups='hr.group_hr_user')
-    kpi_new = fields.Html(string='Proposed KPI', groups='hr.group_hr_user')
+    kpi_new = fields.Html(string='Proposed KPI', groups='hr.group_hr_user', default=lambda self: _PROPOSED_KPI_TEMPLATE)
 
     bank_information = fields.Text(string='Bank Information', groups='hr.group_hr_user')
     guarantor_information = fields.Text(string='Guarantor', groups='hr.group_hr_user')
     emergency_contact_information = fields.Text(string='Emergency Contact', groups='hr.group_hr_user')
+
+    employee_current_tor_count = fields.Integer(compute='_compute_employee_current_document_counts', compute_sudo=True)
+    employee_current_kpi_count = fields.Integer(compute='_compute_employee_current_document_counts', compute_sudo=True)
+    employee_current_tor = fields.Html(related='employee_id.current_tor', readonly=True, groups='hr.group_hr_user')
+    employee_current_kpi = fields.Html(related='employee_id.current_kpi', readonly=True, groups='hr.group_hr_user')
+    employee_bank_account_ids = fields.Many2many(related='employee_id.bank_account_ids', readonly=True, groups='hr.group_hr_user')
+    employee_emergency_contact = fields.Char(related='employee_id.emergency_contact', readonly=True, groups='hr.group_hr_user')
+    employee_emergency_phone = fields.Char(related='employee_id.emergency_phone', readonly=True, groups='hr.group_hr_user')
+    employee_guarantor = fields.Char(related='employee_id.guarantor', readonly=True, groups='hr.group_hr_user')
 
     currency_id = fields.Many2one(
         'res.currency',
@@ -343,6 +501,39 @@ class HrAppraisal(models.Model):
         related='employee_id.company_id.currency_id',
         readonly=True
     )
+
+    @api.depends('employee_id', 'employee_id.current_tor', 'employee_id.current_kpi')
+    def _compute_employee_current_document_counts(self):
+        for appraisal in self:
+            appraisal.employee_current_tor_count = int(bool(appraisal.employee_id.current_tor))
+            appraisal.employee_current_kpi_count = int(bool(appraisal.employee_id.current_kpi))
+
+    def _open_employee_current_document(self, document_type, title):
+        self.ensure_one()
+        if not self.employee_id:
+            return False
+        wizard = self.env['hr.appraisal.employee.document'].create({
+            'employee_id': self.employee_id.id,
+            'document_type': document_type,
+        })
+        return {
+            'type': 'ir.actions.act_window',
+            'name': title,
+            'res_model': 'hr.appraisal.employee.document',
+            'res_id': wizard.id,
+            'view_mode': 'form',
+            'target': 'new',
+        }
+
+    def action_open_current_tor(self):
+        return self._open_employee_current_document(
+            'tor', _('Current TOR')
+        )
+
+    def action_open_current_kpi(self):
+        return self._open_employee_current_document(
+            'kpi', _('Current KPI')
+        )
 
     self_overall_performance = fields.Float(
         string="Self Overall Performance",
@@ -448,8 +639,36 @@ class HrAppraisal(models.Model):
 
     def action_done(self):
         result = super().action_done()
-        self.filtered(lambda appraisal: appraisal.state == '3_done')._sync_suggested_training_goals()
+        completed = self.filtered(lambda appraisal: appraisal.state == '3_done')
+        completed._sync_suggested_training_goals()
+        for appraisal in completed:
+            appraisal._apply_approved_payroll()
         return result
+
+    def _apply_approved_payroll(self):
+        for appraisal in self:
+            employee = appraisal.employee_id.sudo()
+            version = employee.current_version_id
+            approved_wage = appraisal.proposed_gross_salary_kp or appraisal.proposed_basic_salary_kp
+            if version and approved_wage > 0:
+                version.sudo().write({'wage': approved_wage})
+            if appraisal.tor_new:
+                employee.write({'current_tor': appraisal.tor_new})
+            if appraisal.kpi_new:
+                employee.write({'current_kpi': appraisal.kpi_new})
+            if appraisal.tor_new or appraisal.kpi_new:
+                self.env['hr.employee.role.document.history'].sudo().create({
+                    'employee_id': employee.id,
+                    'appraisal_id': appraisal.id,
+                    'effective_date': appraisal.review_date or fields.Date.context_today(self),
+                    'tor': appraisal.tor_new or employee.current_tor,
+                    'kpi': appraisal.kpi_new or employee.current_kpi,
+                })
+
+    def action_apply_approved_payroll(self):
+        self.ensure_one()
+        self._apply_approved_payroll()
+        return True
 
     def _generate_appraisal_pdf_attachment(self):
         """Render this appraisal as a PDF and attach it to the appraisal."""
@@ -703,7 +922,9 @@ class HrAppraisal(models.Model):
             'trannontax': 'non_taxable_transport_allowance_kp',
             'nontaxabletransport': 'non_taxable_transport_allowance_kp',
             'nontaxabletransportallowance': 'non_taxable_transport_allowance_kp',
-            'gross': 'taxable_salary_kp',
+            'gross': 'gross_salary_kp',
+            'grosssalary': 'gross_salary_kp',
+            'taxable': 'taxable_salary_kp',
             'taxablesalary': 'taxable_salary_kp',
             'tax': 'income_tax_kp',
             'incometax': 'income_tax_kp',

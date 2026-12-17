@@ -5,8 +5,8 @@
         <field name="name">Pay Package &amp; TOR</field>
         <field name="model">hr.appraisal</field>
         <field name="report_type">qweb-pdf</field>
-        <field name="report_name">Appraisal_Payroll_Integration.report_pay_package_tor_template</field>
-        <field name="report_file">Appraisal_Payroll_Integration.report_pay_package_tor_template</field>
+        <field name="report_name">appraisal_payroll_integration.report_pay_package_tor_template</field>
+        <field name="report_file">appraisal_payroll_integration.report_pay_package_tor_template</field>
         <field name="binding_model_id" ref="hr_appraisal.model_hr_appraisal"/>
         <field name="binding_type">report</field>
     </record>
@@ -15,8 +15,11 @@
     <template id="report_pay_package_tor_template">
         <t t-call="web.html_container">
             <t t-foreach="docs" t-as="doc">
-                <t t-call="web.external_layout">
+                <div class="article" t-att-data-oe-model="doc._name" t-att-data-oe-id="doc.id" t-att-data-oe-lang="doc.env.context.get('lang')">
                     <div class="page">
+                        <div class="text-center mb-3" t-if="doc.company_logo">
+                            <img t-att-src="image_data_uri(doc.company_logo)" alt="Company Logo" style="max-height: 90px; max-width: 240px;"/>
+                        </div>
                         <h2 class="text-center bold">New Pay Package &amp; Terms of Reference (TOR)</h2>
                         <hr/>
 
@@ -48,6 +51,11 @@
                                     <td>Basic Salary</td>
                                     <td><span t-field="doc.basic_salary_kp"/></td>
                                     <td><span t-field="doc.proposed_basic_salary_kp"/></td>
+                                </tr>
+                                <tr>
+                                    <td>Gross Salary</td>
+                                    <td><span t-field="doc.gross_salary_kp"/></td>
+                                    <td><span t-field="doc.proposed_gross_salary_kp"/></td>
                                 </tr>
                                 <tr>
                                     <td>Fuel Allowance</td>
@@ -87,12 +95,20 @@
                             </tbody>
                         </table>
 
-                        <h3 class="mt32">Terms of Reference (TOR)</h3>
-                        <ol class="mt16">
-                            <li><strong>Scope of Work:</strong> The employee agrees to perform all duties associated with the proposed position (<span t-field="doc.proposed_job_id.name"/>).</li>
-                            <li><strong>Effective Date:</strong> The newly adjusted pay package shall take effect upon final management approval.</li>
-                            <li><strong>Confidentiality &amp; Compliance:</strong> All salary adjustments and appraisal results remain confidential between the employee and HR management.</li>
-                        </ol>
+                        <div class="mt16" t-field="doc.employee_current_tor"/>
+
+                        <h3 class="mt32">Benefits</h3>
+                        <table class="table table-sm table-bordered">
+                            <thead><tr><th>Benefit</th><th>Details</th><th>Monthly Amount</th><th>Annual Amount (12 months)</th></tr></thead>
+                            <tbody>
+                                <tr><td>Life Insurance</td><td><span t-field="doc.benefit_life_insurance"/></td><td><span t-field="doc.benefit_life_insurance_monthly"/></td><td><span t-field="doc.benefit_life_insurance_annual"/></td></tr>
+                                <tr><td>Medical Insurance</td><td><span t-field="doc.benefit_medical_insurance"/></td><td><span t-field="doc.benefit_medical_insurance_monthly"/></td><td><span t-field="doc.benefit_medical_insurance_annual"/></td></tr>
+                                <tr><td>Housing</td><td><span t-field="doc.benefit_housing"/></td><td><span t-field="doc.benefit_housing_monthly"/></td><td><span t-field="doc.benefit_housing_annual"/></td></tr>
+                                <tr><td>Vehicle</td><td><span t-field="doc.benefit_vehicle"/></td><td><span t-field="doc.benefit_vehicle_monthly"/></td><td><span t-field="doc.benefit_vehicle_annual"/></td></tr>
+                                <tr><td>Commission</td><td><span t-field="doc.benefit_commission"/></td><td><span t-field="doc.benefit_commission_monthly"/></td><td><span t-field="doc.benefit_commission_annual"/></td></tr>
+                                <tr><td>Other</td><td><span t-field="doc.benefit_other"/></td><td><span t-field="doc.benefit_other_monthly"/></td><td><span t-field="doc.benefit_other_annual"/></td></tr>
+                            </tbody>
+                        </table>
 
                         <br/><br/>
                         <div class="row mt64 text-center">
@@ -106,7 +122,7 @@
                             </div>
                         </div>
                     </div>
-                </t>
+                </div>
             </t>
         </t>
     </template>
