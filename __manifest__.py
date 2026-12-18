@@ -1,6 +1,6 @@
 {
     'name': 'Appraisal Payroll Integration',
-    'version': '2.5.0',
+    'version': '2.5.4',
     'category': 'Human Resources',
     'summary': 'Integrates appraisal payroll, training, ratings, and PDF reporting',
     'depends': ['hr_appraisal', 'hr_payroll', 'hr_skills', 'hr_maintenance', 'approvals'],
@@ -16,6 +16,7 @@
         'reports/hr_appraisal_report_action.xml',
         'reports/appraisal_report_menu_cleanup.xml',
         'reports/pay_package_tor_report.xml',
+        'data/initialize_appraisal_benefit_lines.xml',
     ],
     'installable': True,
     'application': False,

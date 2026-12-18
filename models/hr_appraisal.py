@@ -53,6 +53,10 @@ _PROPOSED_KPI_TEMPLATE = '''<h3><strong>Key Performance Indicators (KPIs) for yo
 <p><strong>Generated revenue:</strong></p><p><span style="font-weight: normal;">&#160;</span></p>
 <p><strong>Client outreach throughout Ethiopia:</strong></p><p><span style="font-weight: normal;">&#160;</span></p>'''
 
+_APPRAISAL_BENEFIT_TYPES = (
+    'Life Insurance', 'Medical Insurance', 'Housing', 'Vehicle', 'Commission', 'Other',
+)
+
 
 class HrAppraisalTrainingLine(models.Model):
     _name = 'hr.appraisal.training.line'
@@ -76,6 +80,58 @@ class HrAppraisalTrainingGoalLine(models.Model):
     target_date = fields.Date(string='Target Date')
     goal_id = fields.Many2one('hr.appraisal.goal', string='Linked Goal', readonly=True, copy=False, ondelete='set null')
     goal_progression = fields.Selection(related='goal_id.progression', string='Goal Progress', readonly=True)
+
+
+class HrAppraisalBenefitLine(models.Model):
+    _name = 'hr.appraisal.benefit.line'
+    _description = 'Appraisal Benefit Summary Line'
+    _order = 'sequence, id'
+
+    sequence = fields.Integer(default=10)
+    appraisal_id = fields.Many2one('hr.appraisal', required=True, ondelete='cascade', index=True)
+    benefit_name = fields.Char(required=True)
+    description = fields.Text()
+    annual_company_cost = fields.Monetary(currency_field='currency_id')
+    annual_employee_benefit = fields.Monetary(currency_field='currency_id')
+    annual_employee_benefit_expression = fields.Char(
+        string='Annual Employee Benefit',
+        help='Enter one amount or add amounts with +, for example 30000+30000+30000.',
+    )
+    currency_id = fields.Many2one(related='appraisal_id.currency_id', readonly=True)
+
+    @api.model
+    def _sum_benefit_expression(self, expression):
+        expression = (expression or '').replace(',', '').replace(' ', '')
+        if not expression:
+            return 0.0
+        parts = expression.split('+')
+        if any(not re.fullmatch(r'(?:\d+(?:\.\d*)?|\.\d+)', part) for part in parts):
+            raise ValidationError(_("Enter amounts as numbers separated by '+', for example 30000+30000."))
+        return sum(float(part) for part in parts)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if 'annual_employee_benefit_expression' in vals:
+                vals['annual_employee_benefit'] = self._sum_benefit_expression(
+                    vals['annual_employee_benefit_expression']
+                )
+        return super().create(vals_list)
+
+    def write(self, vals):
+        vals = dict(vals)
+        if 'annual_employee_benefit_expression' in vals:
+            vals['annual_employee_benefit'] = self._sum_benefit_expression(
+                vals['annual_employee_benefit_expression']
+            )
+        return super().write(vals)
+
+    @api.onchange('annual_employee_benefit_expression')
+    def _onchange_annual_employee_benefit_expression(self):
+        for line in self:
+            line.annual_employee_benefit = self._sum_benefit_expression(
+                line.annual_employee_benefit_expression
+            )
 
 
 class HrAppraisalEmployeeDocument(models.TransientModel):
@@ -112,18 +168,6 @@ class HrEmployeeRoleDocumentHistory(models.Model):
     employee_id = fields.Many2one('hr.employee', required=True, index=True, ondelete='cascade')
     appraisal_id = fields.Many2one('hr.appraisal', readonly=True, ondelete='set null')
     effective_date = fields.Date(required=True, default=fields.Date.context_today, index=True)
-    tor = fields.Html(string='Terms of Reference')
-    kpi = fields.Html(string='Key Performance Indicators')
-
-
-class HrEmployeeRoleDocumentHistory(models.Model):
-    _name = 'hr.employee.role.document.history'
-    _description = 'Employee TOR and KPI History'
-    _order = 'effective_date desc, id desc'
-
-    employee_id = fields.Many2one('hr.employee', required=True, index=True, ondelete='cascade')
-    appraisal_id = fields.Many2one('hr.appraisal', readonly=True, ondelete='set null')
-    effective_date = fields.Date(default=fields.Date.context_today, required=True, index=True)
     tor = fields.Html(string='Terms of Reference')
     kpi = fields.Html(string='Key Performance Indicators')
 
@@ -287,6 +331,7 @@ class HrEmployee(models.Model):
     _inherit = 'hr.employee'
 
     guarantor = fields.Char(string='Guarantor', groups='hr.group_hr_user', tracking=True)
+    guarantor_phone = fields.Char(string='Guarantor Phone', groups='hr.group_hr_user', tracking=True)
     current_tor = fields.Html(
         string='Current Terms of Reference', groups='hr.group_hr_user',
         default=lambda self: self._orbit_default_tor(),
@@ -332,37 +377,37 @@ class HrAppraisal(models.Model):
     employment_start_date = fields.Date(string='Employment Start Date', compute='_compute_current_payroll_data', readonly=True, compute_sudo=True, store=True)
 
     # Current Pay & Allowances (Read-only from Payslip / Contract)
-    basic_salary_kp = fields.Monetary(string='Basic Salary KP', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
-    fuel_allowance_kp = fields.Monetary(string='Fuel Allowance KP', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
-    house_allowance_kp = fields.Monetary(string='House Allowance KP', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
-    mobile_allowance_kp = fields.Monetary(string='Mobile Allowance KP', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
-    position_allowance_kp = fields.Monetary(string='Position Allowance KP', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
-    taxable_transport_allowance_kp = fields.Monetary(string='Taxable Transport Allowance KP', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
-    non_taxable_transport_allowance_kp = fields.Monetary(string='Non-Taxable Transport Allowance KP', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
+    basic_salary_kp = fields.Monetary(string='Basic Salary', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
+    fuel_allowance_kp = fields.Monetary(string='Fuel Allowance', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
+    house_allowance_kp = fields.Monetary(string='House Allowance', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
+    mobile_allowance_kp = fields.Monetary(string='Mobile Allowance', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
+    position_allowance_kp = fields.Monetary(string='Position Allowance', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
+    taxable_transport_allowance_kp = fields.Monetary(string='Taxable Transport Allowance', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
+    non_taxable_transport_allowance_kp = fields.Monetary(string='Non-Taxable Transport Allowance', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
 
     # Totals & Deductions (Read-only)
     gross_salary_kp = fields.Monetary(
         string='Gross Salary', currency_field='currency_id',
         compute='_compute_employee_gross_salary', compute_sudo=True, readonly=True,
     )
-    taxable_salary_kp = fields.Monetary(string='Taxable Salary KP', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
-    income_tax_kp = fields.Monetary(string='Income Tax KP', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
-    loan_advance_kp = fields.Monetary(string='Loan Advance KP', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
-    employee_pension_7_kp = fields.Monetary(string='Employee Pension 7% KP', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
-    employee_pension_11_kp = fields.Monetary(string='Employee Pension 11% KP', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
-    net_salary_kp = fields.Monetary(string='Net Salary KP', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
+    taxable_salary_kp = fields.Monetary(string='Taxable Salary', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
+    income_tax_kp = fields.Monetary(string='Income Tax', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
+    loan_advance_kp = fields.Monetary(string='Loan Advance', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
+    employee_pension_7_kp = fields.Monetary(string='Employee Pension 7%', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
+    employee_pension_11_kp = fields.Monetary(string='Employee Pension 11%', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
+    net_salary_kp = fields.Monetary(string='Net Salary', currency_field='currency_id', readonly=True, compute="_compute_current_payroll_data", compute_sudo=True, store=True)
 
     # Proposed / Adjusted Compensation Fields (Editable during Appraisal)
     proposed_job_id = fields.Many2one('hr.job', string='Proposed Position / Job')
-    proposed_basic_salary_kp = fields.Monetary(string='Proposed Basic Salary KP', currency_field='currency_id')
+    proposed_basic_salary_kp = fields.Monetary(string='Proposed Basic Salary', currency_field='currency_id')
     proposed_gross_salary_kp = fields.Monetary(string='Proposed Gross Salary', currency_field='currency_id')
-    proposed_fuel_allowance_kp = fields.Monetary(string='Proposed Fuel Allowance KP', currency_field='currency_id')
-    proposed_house_allowance_kp = fields.Monetary(string='Proposed House Allowance KP', currency_field='currency_id')
-    proposed_mobile_allowance_kp = fields.Monetary(string='Proposed Mobile Allowance KP', currency_field='currency_id')
-    proposed_position_allowance_kp = fields.Monetary(string='Proposed Position Allowance KP', currency_field='currency_id')
-    proposed_taxable_transport_allowance_kp = fields.Monetary(string='Proposed Taxable Transport Allowance KP', currency_field='currency_id')
-    proposed_non_taxable_transport_allowance_kp = fields.Monetary(string='Proposed Non-Taxable Transport Allowance KP', currency_field='currency_id')
-    proposed_net_salary_kp = fields.Monetary(string='Proposed Net Salary KP', currency_field='currency_id')
+    proposed_fuel_allowance_kp = fields.Monetary(string='Proposed Fuel Allowance', currency_field='currency_id')
+    proposed_house_allowance_kp = fields.Monetary(string='Proposed House Allowance', currency_field='currency_id')
+    proposed_mobile_allowance_kp = fields.Monetary(string='Proposed Mobile Allowance', currency_field='currency_id')
+    proposed_position_allowance_kp = fields.Monetary(string='Proposed Position Allowance', currency_field='currency_id')
+    proposed_taxable_transport_allowance_kp = fields.Monetary(string='Proposed Taxable Transport Allowance', currency_field='currency_id')
+    proposed_non_taxable_transport_allowance_kp = fields.Monetary(string='Proposed Non-Taxable Transport Allowance', currency_field='currency_id')
+    proposed_net_salary_kp = fields.Monetary(string='Proposed Net Salary', currency_field='currency_id')
 
     # Structured scores embedded in the appraisal's self and manager review forms.
     self_rating_planning = fields.Float(string='Planning & Execution', digits=(16, 2))
@@ -519,6 +564,59 @@ class HrAppraisal(models.Model):
     employee_emergency_contact = fields.Char(related='employee_id.emergency_contact', readonly=True, groups='hr.group_hr_user')
     employee_emergency_phone = fields.Char(related='employee_id.emergency_phone', readonly=True, groups='hr.group_hr_user')
     employee_guarantor = fields.Char(related='employee_id.guarantor', readonly=True, groups='hr.group_hr_user')
+    employee_guarantor_phone = fields.Char(related='employee_id.guarantor_phone', readonly=True, groups='hr.group_hr_user')
+
+    benefit_line_ids = fields.One2many(
+        'hr.appraisal.benefit.line', 'appraisal_id', string='Annual Benefits',
+    )
+    total_annual_company_benefit_cost = fields.Monetary(
+        string='Total Annual Company Cost', currency_field='currency_id',
+        compute='_compute_annual_benefit_totals', store=True, groups='hr.group_hr_user',
+    )
+    total_annual_employee_benefit = fields.Monetary(
+        string='Total Annual Employee Benefit', currency_field='currency_id',
+        compute='_compute_annual_benefit_totals', store=True, groups='hr.group_hr_user',
+    )
+
+    @api.depends('benefit_line_ids.annual_company_cost', 'benefit_line_ids.annual_employee_benefit')
+    def _compute_annual_benefit_totals(self):
+        for appraisal in self:
+            appraisal.total_annual_company_benefit_cost = sum(appraisal.benefit_line_ids.mapped('annual_company_cost'))
+            appraisal.total_annual_employee_benefit = sum(appraisal.benefit_line_ids.mapped('annual_employee_benefit'))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if not vals.get('benefit_line_ids'):
+                vals['benefit_line_ids'] = [
+                    (0, 0, {'sequence': index * 10, 'benefit_name': name})
+                    for index, name in enumerate(_APPRAISAL_BENEFIT_TYPES, 1)
+                ]
+        return super().create(vals_list)
+
+    @api.model
+    def _initialize_standard_benefit_lines(self):
+        """Add missing standard benefit rows to appraisals already in the database."""
+        appraisals = self.sudo().search([])
+        for appraisal in appraisals:
+            for line in appraisal.benefit_line_ids.filtered(
+                lambda item: not item.annual_employee_benefit_expression and item.annual_employee_benefit
+            ):
+                line.annual_employee_benefit_expression = f'{line.annual_employee_benefit:g}'
+            existing_names = set(appraisal.benefit_line_ids.mapped('benefit_name'))
+            empty_lines = appraisal.benefit_line_ids.filtered(lambda line: not line.benefit_name)
+            missing_names = [name for name in _APPRAISAL_BENEFIT_TYPES if name not in existing_names]
+            for name in missing_names:
+                if empty_lines:
+                    line = empty_lines[0]
+                    empty_lines -= line
+                    line.benefit_name = name
+                else:
+                    self.env['hr.appraisal.benefit.line'].sudo().create({
+                        'appraisal_id': appraisal.id,
+                        'sequence': (_APPRAISAL_BENEFIT_TYPES.index(name) + 1) * 10,
+                        'benefit_name': name,
+                    })
 
     currency_id = fields.Many2one(
         'res.currency',

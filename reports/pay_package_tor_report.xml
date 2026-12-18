@@ -99,14 +99,26 @@
 
                         <h3 class="mt32">Benefits</h3>
                         <table class="table table-sm table-bordered">
-                            <thead><tr><th>Benefit</th><th>Details</th><th>Monthly Amount</th><th>Annual Amount (12 months)</th></tr></thead>
+                            <thead>
+                                <tr>
+                                    <th>Annual Benefit</th>
+                                    <th>Description</th>
+                                    <th>Annual Company Cost</th>
+                                    <th>Annual Employee Benefit</th>
+                                </tr>
+                            </thead>
                             <tbody>
-                                <tr><td>Life Insurance</td><td><span t-field="doc.benefit_life_insurance"/></td><td><span t-field="doc.benefit_life_insurance_monthly"/></td><td><span t-field="doc.benefit_life_insurance_annual"/></td></tr>
-                                <tr><td>Medical Insurance</td><td><span t-field="doc.benefit_medical_insurance"/></td><td><span t-field="doc.benefit_medical_insurance_monthly"/></td><td><span t-field="doc.benefit_medical_insurance_annual"/></td></tr>
-                                <tr><td>Housing</td><td><span t-field="doc.benefit_housing"/></td><td><span t-field="doc.benefit_housing_monthly"/></td><td><span t-field="doc.benefit_housing_annual"/></td></tr>
-                                <tr><td>Vehicle</td><td><span t-field="doc.benefit_vehicle"/></td><td><span t-field="doc.benefit_vehicle_monthly"/></td><td><span t-field="doc.benefit_vehicle_annual"/></td></tr>
-                                <tr><td>Commission</td><td><span t-field="doc.benefit_commission"/></td><td><span t-field="doc.benefit_commission_monthly"/></td><td><span t-field="doc.benefit_commission_annual"/></td></tr>
-                                <tr><td>Other</td><td><span t-field="doc.benefit_other"/></td><td><span t-field="doc.benefit_other_monthly"/></td><td><span t-field="doc.benefit_other_annual"/></td></tr>
+                                <tr t-foreach="doc.benefit_line_ids" t-as="benefit">
+                                    <td><span t-field="benefit.benefit_name"/></td>
+                                    <td><span t-field="benefit.description"/></td>
+                                    <td><span t-field="benefit.annual_company_cost"/></td>
+                                    <td><span t-field="benefit.annual_employee_benefit"/></td>
+                                </tr>
+                                <tr class="table-active">
+                                    <td colspan="2"><strong>Total</strong></td>
+                                    <td><strong><span t-field="doc.total_annual_company_benefit_cost"/></strong></td>
+                                    <td><strong><span t-field="doc.total_annual_employee_benefit"/></strong></td>
+                                </tr>
                             </tbody>
                         </table>
 

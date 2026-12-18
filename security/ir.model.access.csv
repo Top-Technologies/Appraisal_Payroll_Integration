@@ -3,3 +3,4 @@ access_hr_appraisal_training_line,hr.appraisal.training.line,model_hr_appraisal_
 access_hr_appraisal_training_goal_line,hr.appraisal.training.goal.line,model_hr_appraisal_training_goal_line,base.group_user,1,1,1,1
 access_hr_appraisal_employee_document,hr.appraisal.employee.document,model_hr_appraisal_employee_document,hr.group_hr_user,1,1,1,1
 access_hr_employee_role_document_history,hr.employee.role.document.history,model_hr_employee_role_document_history,hr.group_hr_user,1,0,0,0
+access_hr_appraisal_benefit_line,hr.appraisal.benefit.line,model_hr_appraisal_benefit_line,hr.group_hr_user,1,1,1,1

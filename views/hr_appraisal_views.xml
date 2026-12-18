@@ -252,23 +252,23 @@
                             <field name="taxable_transport_allowance_kp"/>
                             <field name="non_taxable_transport_allowance_kp"/>
                             <field name="taxable_salary_kp"/>
-                            <field name="gross_salary_kp"/>
                             <field name="income_tax_kp"/>
                             <field name="loan_advance_kp"/>
                             <field name="employee_pension_7_kp"/>
                             <field name="employee_pension_11_kp"/>
+                            <field name="gross_salary_kp"/>
                             <field name="net_salary_kp"/>
                         </group>
                         <group string="Proposed Adjustments &amp; New Package">
                             <field name="proposed_job_id"/>
                             <field name="proposed_basic_salary_kp"/>
-                            <field name="proposed_gross_salary_kp"/>
                             <field name="proposed_fuel_allowance_kp"/>
                             <field name="proposed_house_allowance_kp"/>
                             <field name="proposed_mobile_allowance_kp"/>
                             <field name="proposed_position_allowance_kp"/>
                             <field name="proposed_taxable_transport_allowance_kp"/>
                             <field name="proposed_non_taxable_transport_allowance_kp"/>
+                            <field name="proposed_gross_salary_kp"/>
                             <field name="proposed_net_salary_kp"/>
                         </group>
                     </group>
@@ -295,37 +295,18 @@
                 </page>
 
                 <page string="Benefits" name="benefits" groups="hr.group_hr_user">
-                    <group string="Benefits" col="2">
-                        <group string="Life Insurance" col="6">
-                            <field name="benefit_life_insurance" colspan="6"/>
-                            <field name="benefit_life_insurance_monthly"/>
-                            <field name="benefit_life_insurance_annual" readonly="1"/>
-                        </group>
-                        <group string="Medical Insurance" col="6">
-                            <field name="benefit_medical_insurance" colspan="6"/>
-                            <field name="benefit_medical_insurance_monthly"/>
-                            <field name="benefit_medical_insurance_annual" readonly="1"/>
-                        </group>
-                        <group string="Housing" col="6">
-                            <field name="benefit_housing" placeholder="Housing details" colspan="6"/>
-                            <field name="benefit_housing_monthly"/>
-                            <field name="benefit_housing_annual" readonly="1"/>
-                        </group>
-                        <group string="Vehicle" col="6">
-                            <field name="benefit_vehicle" placeholder="Vehicle details" colspan="6"/>
-                            <field name="benefit_vehicle_monthly"/>
-                            <field name="benefit_vehicle_annual" readonly="1"/>
-                        </group>
-                        <group string="Commission" col="6">
-                            <field name="benefit_commission" placeholder="Commission details" colspan="6"/>
-                            <field name="benefit_commission_monthly"/>
-                            <field name="benefit_commission_annual" readonly="1"/>
-                        </group>
-                        <group string="Other" col="6">
-                            <field name="benefit_other" placeholder="Other benefit details" colspan="6"/>
-                            <field name="benefit_other_monthly"/>
-                            <field name="benefit_other_annual" readonly="1"/>
-                        </group>
+                    <field name="benefit_line_ids" nolabel="1">
+                        <list editable="bottom">
+                            <field name="sequence" widget="handle"/>
+                            <field name="benefit_name" string="Annual Benefit"/>
+                            <field name="description" string="Description" width="280"/>
+                            <field name="annual_company_cost" string="Annual Company Cost" sum="Total Company Cost"/>
+                            <field name="annual_employee_benefit_expression" string="Annual Employee Benefit" width="360"/>
+                        </list>
+                    </field>
+                    <group col="4">
+                        <field name="total_annual_company_benefit_cost" readonly="1"/>
+                        <field name="total_annual_employee_benefit" readonly="1"/>
                     </group>
                 </page>
 
@@ -347,6 +328,7 @@
                         </group>
                         <group string="Guarantor">
                             <field name="employee_guarantor" readonly="1"/>
+                            <field name="employee_guarantor_phone" readonly="1"/>
                         </group>
                         <group string="Emergency Contact">
                             <field name="employee_emergency_contact" readonly="1"/>

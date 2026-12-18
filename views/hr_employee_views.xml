@@ -27,6 +27,7 @@
                     <group>
                         <group string="Guarantor">
                             <field name="guarantor" placeholder="Guarantor name and contact details"/>
+                            <field name="guarantor_phone" placeholder="Guarantor phone number"/>
                         </group>
                     </group>
                     <group>
